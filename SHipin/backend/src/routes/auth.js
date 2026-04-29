@@ -1,13 +1,13 @@
 const router = require('express').Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const { db, saveDatabase, getNextId } = require('../config');
+const { db, getNextId } = require('../config');
 const { verifyToken } = require('../middleware/auth');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
 const JWT_EXPIRES_IN = '7d';
 
-router.post('/register', async (req, res) => {
+router.post('/register', (req, res) => {
   try {
     const { username, email, password } = req.body;
 
@@ -18,9 +18,7 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    await db.read();
-    
-    const existingUser = db.data.users.find(u => u.username === username);
+    let existingUser = db.get('users').find({ username }).value();
     if (existingUser) {
       return res.status(400).json({
         code: 400,
@@ -29,7 +27,7 @@ router.post('/register', async (req, res) => {
     }
 
     if (email) {
-      const existingEmail = db.data.users.find(u => u.email === email);
+      const existingEmail = db.get('users').find({ email }).value();
       if (existingEmail) {
         return res.status(400).json({
           code: 400,
@@ -38,7 +36,7 @@ router.post('/register', async (req, res) => {
       }
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = bcrypt.hashSync(password, 10);
     const newUser = {
       id: getNextId('users'),
       username,
@@ -51,8 +49,7 @@ router.post('/register', async (req, res) => {
       updatedAt: new Date().toISOString()
     };
 
-    db.data.users.push(newUser);
-    await saveDatabase();
+    db.get('users').push(newUser).write();
 
     const token = jwt.sign(
       { userId: newUser.id, username: newUser.username },
@@ -78,7 +75,7 @@ router.post('/register', async (req, res) => {
   }
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', (req, res) => {
   try {
     const { username, password } = req.body;
 
@@ -89,8 +86,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    await db.read();
-    const user = db.data.users.find(u => u.username === username);
+    const user = db.get('users').find({ username }).value();
 
     if (!user) {
       return res.status(401).json({
@@ -99,7 +95,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = bcrypt.compareSync(password, user.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -139,10 +135,9 @@ router.post('/login', async (req, res) => {
   }
 });
 
-router.get('/profile', verifyToken, async (req, res) => {
+router.get('/profile', verifyToken, (req, res) => {
   try {
-    await db.read();
-    const user = db.data.users.find(u => u.id === req.userId);
+    const user = db.get('users').find({ id: req.userId }).value();
 
     if (!user) {
       return res.status(404).json({
@@ -165,12 +160,11 @@ router.get('/profile', verifyToken, async (req, res) => {
   }
 });
 
-router.put('/profile', verifyToken, async (req, res) => {
+router.put('/profile', verifyToken, (req, res) => {
   try {
     const { email, avatar, password } = req.body;
     
-    await db.read();
-    const user = db.data.users.find(u => u.id === req.userId);
+    const user = db.get('users').find({ id: req.userId }).value();
     
     if (!user) {
       return res.status(404).json({
@@ -179,16 +173,21 @@ router.put('/profile', verifyToken, async (req, res) => {
       });
     }
 
-    if (email !== undefined) user.email = email;
-    if (avatar !== undefined) user.avatar = avatar;
+    const updateData = {};
+    if (email !== undefined) updateData.email = email;
+    if (avatar !== undefined) updateData.avatar = avatar;
     if (password) {
-      user.password = await bcrypt.hash(password, 10);
+      updateData.password = bcrypt.hashSync(password, 10);
     }
-    user.updatedAt = new Date().toISOString();
+    updateData.updatedAt = new Date().toISOString();
 
-    await saveDatabase();
+    db.get('users')
+      .find({ id: req.userId })
+      .assign(updateData)
+      .write();
 
-    const { password: _, ...userWithoutPassword } = user;
+    const updatedUser = db.get('users').find({ id: req.userId }).value();
+    const { password: _, ...userWithoutPassword } = updatedUser;
 
     res.json({
       code: 200,
@@ -202,10 +201,9 @@ router.put('/profile', verifyToken, async (req, res) => {
   }
 });
 
-router.post('/refresh', verifyToken, async (req, res) => {
+router.post('/refresh', verifyToken, (req, res) => {
   try {
-    await db.read();
-    const user = db.data.users.find(u => u.id === req.userId);
+    const user = db.get('users').find({ id: req.userId }).value();
     
     if (!user) {
       return res.status(404).json({

@@ -1,110 +1,52 @@
-const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
+const jwt = require('jsonwebtoken');
 
-router.get('/', verifyToken, async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
-      }
-    };
+const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
 
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
-    
-    res.json({
-      code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
-      }
+function verifyToken(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') 
+    ? authHeader.slice(7) 
+    : null;
+
+  if (!token) {
+    return res.status(401).json({
+      code: 401,
+      message: '未提供认证令牌'
     });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
   }
-});
 
-router.post('/', verifyToken, async (req, res) => {
   try {
-    const { videoId, episode, progress = 0 } = req.body;
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.userId = decoded.userId;
+    req.username = decoded.username;
+    next();
+  } catch (error) {
+    return res.status(403).json({
+      code: 403,
+      message: '令牌无效或已过期'
+    });
+  }
+}
 
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
+function optionalAuth(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.startsWith('Bearer ') 
+    ? authHeader.slice(7) 
+    : null;
+
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      req.userId = decoded.userId;
+      req.username = decoded.username;
+    } catch (error) {
+      // 令牌无效，但不强制认证，所以继续
     }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
-      });
-    }
-
-    await history.save();
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
   }
-});
+  next();
+}
 
-router.get('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.delete('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      message: '删除成功'
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-module.exports = router;
+module.exports = {
+  verifyToken,
+  optionalAuth
+};

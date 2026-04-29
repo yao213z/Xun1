@@ -1,7 +1,7 @@
 const router = require('express').Router();
-const { db, saveDatabase, getNextId } = require('../config');
+const { db, getNextId } = require('../config');
 
-router.get('/', async (req, res) => {
+router.get('/', (req, res) => {
   try {
     const { 
       page = 1, 
@@ -16,13 +16,12 @@ router.get('/', async (req, res) => {
       includeEpisodes = false
     } = req.query;
 
-    await db.read();
-    let videos = [...db.data.videos];
+    let videos = db.get('videos').value() || [];
 
     if (keyword) {
       const keywordLower = keyword.toLowerCase();
       videos = videos.filter(v => 
-        v.title.toLowerCase().includes(keywordLower) ||
+        (v.title && v.title.toLowerCase().includes(keywordLower)) ||
         (v.description && v.description.toLowerCase().includes(keywordLower)) ||
         (v.tags && v.tags.toLowerCase().includes(keywordLower))
       );
@@ -36,16 +35,16 @@ router.get('/', async (req, res) => {
 
     switch (sort) {
       case 'new':
-        videos.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        videos.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
         break;
       case 'update':
-        videos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        videos.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
         break;
       case 'hot':
-        videos.sort((a, b) => b.viewCount - a.viewCount);
+        videos.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
         break;
       case 'rating':
-        videos.sort((a, b) => b.rating - a.rating);
+        videos.sort((a, b) => (b.rating || 0) - (a.rating || 0));
         break;
     }
 
@@ -78,14 +77,14 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/latest', async (req, res) => {
+router.get('/latest', (req, res) => {
   try {
     const { limit = 10 } = req.query;
     
-    await db.read();
-    let videos = db.data.videos
+    let videos = db.get('videos').value() || [];
+    videos = videos
       .filter(v => v.status === 'ongoing')
-      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+      .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
       .slice(0, parseInt(limit))
       .map(({ episodes, ...rest }) => rest);
 
@@ -98,14 +97,14 @@ router.get('/latest', async (req, res) => {
   }
 });
 
-router.get('/completed', async (req, res) => {
+router.get('/completed', (req, res) => {
   try {
     const { page = 1, limit = 20 } = req.query;
     
-    await db.read();
-    let videos = db.data.videos.filter(v => v.status === 'completed');
+    let videos = db.get('videos').value() || [];
+    videos = videos.filter(v => v.status === 'completed');
     
-    videos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    videos.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
 
     const pageNum = parseInt(page);
     const limitNum = parseInt(limit);
@@ -132,13 +131,13 @@ router.get('/completed', async (req, res) => {
   }
 });
 
-router.get('/popular', async (req, res) => {
+router.get('/popular', (req, res) => {
   try {
     const { limit = 10 } = req.query;
     
-    await db.read();
-    const videos = db.data.videos
-      .sort((a, b) => b.viewCount - a.viewCount)
+    let videos = db.get('videos').value() || [];
+    videos = videos
+      .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
       .slice(0, parseInt(limit))
       .map(({ episodes, ...rest }) => rest);
 
@@ -151,38 +150,42 @@ router.get('/popular', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', (req, res) => {
   try {
     const { id } = req.params;
     const videoId = parseInt(id);
 
-    await db.read();
-    const video = db.data.videos.find(v => v.id === videoId);
+    const video = db.get('videos').find({ id: videoId }).value();
     
     if (!video) {
       return res.status(404).json({ code: 404, message: '视频不存在' });
     }
 
-    video.viewCount = (video.viewCount || 0) + 1;
-    video.updatedAt = new Date().toISOString();
-    await saveDatabase();
+    db.get('videos')
+      .find({ id: videoId })
+      .assign({ 
+        viewCount: (video.viewCount || 0) + 1,
+        updatedAt: new Date().toISOString()
+      })
+      .write();
+
+    const updatedVideo = db.get('videos').find({ id: videoId }).value();
 
     res.json({
       code: 200,
-      data: { video }
+      data: { video: updatedVideo }
     });
   } catch (error) {
     res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.get('/:id/episodes', async (req, res) => {
+router.get('/:id/episodes', (req, res) => {
   try {
     const { id } = req.params;
     const videoId = parseInt(id);
 
-    await db.read();
-    const video = db.data.videos.find(v => v.id === videoId);
+    const video = db.get('videos').find({ id: videoId }).value();
     
     if (!video) {
       return res.status(404).json({ code: 404, message: '视频不存在' });
@@ -208,27 +211,30 @@ router.get('/:id/episodes', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', (req, res) => {
   try {
     const videoData = req.body;
     
-    await db.read();
-    
     let existingVideo = null;
     if (videoData.sourceId) {
-      existingVideo = db.data.videos.find(v => v.sourceId === videoData.sourceId);
+      existingVideo = db.get('videos').find({ sourceId: videoData.sourceId }).value();
     }
 
     if (existingVideo) {
-      Object.assign(existingVideo, videoData, {
-        updatedAt: new Date().toISOString()
-      });
-      await saveDatabase();
+      db.get('videos')
+        .find({ id: existingVideo.id })
+        .assign({
+          ...videoData,
+          updatedAt: new Date().toISOString()
+        })
+        .write();
+      
+      const updatedVideo = db.get('videos').find({ id: existingVideo.id }).value();
       
       res.json({
         code: 200,
         data: { 
-          video: existingVideo, 
+          video: updatedVideo, 
           created: false 
         }
       });
@@ -257,8 +263,7 @@ router.post('/', async (req, res) => {
         updatedAt: new Date().toISOString()
       };
 
-      db.data.videos.push(newVideo);
-      await saveDatabase();
+      db.get('videos').push(newVideo).write();
 
       res.json({
         code: 200,
@@ -273,48 +278,49 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', (req, res) => {
   try {
     const { id } = req.params;
     const videoId = parseInt(id);
     const videoData = req.body;
 
-    await db.read();
-    const video = db.data.videos.find(v => v.id === videoId);
+    const video = db.get('videos').find({ id: videoId }).value();
     
     if (!video) {
       return res.status(404).json({ code: 404, message: '视频不存在' });
     }
 
-    Object.assign(video, videoData, {
-      updatedAt: new Date().toISOString()
-    });
-    
-    await saveDatabase();
+    db.get('videos')
+      .find({ id: videoId })
+      .assign({
+        ...videoData,
+        updatedAt: new Date().toISOString()
+      })
+      .write();
+
+    const updatedVideo = db.get('videos').find({ id: videoId }).value();
 
     res.json({
       code: 200,
-      data: { video }
+      data: { video: updatedVideo }
     });
   } catch (error) {
     res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', (req, res) => {
   try {
     const { id } = req.params;
     const videoId = parseInt(id);
 
-    await db.read();
-    const index = db.data.videos.findIndex(v => v.id === videoId);
+    const video = db.get('videos').find({ id: videoId }).value();
     
-    if (index === -1) {
+    if (!video) {
       return res.status(404).json({ code: 404, message: '视频不存在' });
     }
 
-    db.data.videos.splice(index, 1);
-    await saveDatabase();
+    db.get('videos').remove({ id: videoId }).write();
 
     res.json({
       code: 200,

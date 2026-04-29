@@ -1,16 +1,15 @@
 const router = require('express').Router();
 const { verifyToken } = require('../middleware/auth');
-const { db, saveDatabase, getNextId } = require('../config');
+const { db, getNextId } = require('../config');
 
-router.get('/', verifyToken, async (req, res) => {
+router.get('/', verifyToken, (req, res) => {
   try {
     const { page = 1, limit = 20 } = req.query;
     
-    await db.read();
-    
-    let histories = db.data.playHistories
+    let histories = db.get('playHistories').value() || [];
+    histories = histories
       .filter(h => h.userId === req.userId)
-      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+      .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
 
     const pageNum = parseInt(page);
     const limitNum = parseInt(limit);
@@ -19,8 +18,9 @@ router.get('/', verifyToken, async (req, res) => {
     const offset = (pageNum - 1) * limitNum;
     const paginatedHistories = histories.slice(offset, offset + limitNum);
 
+    const videos = db.get('videos').value() || [];
     const historiesWithVideos = paginatedHistories.map(h => {
-      const video = db.data.videos.find(v => v.id === h.videoId);
+      const video = videos.find(v => v.id === h.videoId);
       return {
         ...h,
         Video: video ? {
@@ -51,41 +51,46 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
-router.post('/', verifyToken, async (req, res) => {
+router.post('/', verifyToken, (req, res) => {
   try {
     const { videoId, episode, progress = 0 } = req.body;
+    const videoIdNum = parseInt(videoId);
 
-    await db.read();
-    
-    const video = db.data.videos.find(v => v.id === videoId);
+    const video = db.get('videos').find({ id: videoIdNum }).value();
     if (!video) {
       return res.status(404).json({ code: 404, message: '视频不存在' });
     }
 
-    let history = db.data.playHistories.find(h => 
-      h.userId === req.userId && h.videoId === videoId
-    );
+    let history = db.get('playHistories').find({ 
+      userId: req.userId, 
+      videoId: videoIdNum 
+    }).value();
 
     if (history) {
-      history.episode = episode;
-      history.progress = progress;
-      history.watchedAt = new Date().toISOString();
-      history.updatedAt = new Date().toISOString();
+      db.get('playHistories')
+        .find({ userId: req.userId, videoId: videoIdNum })
+        .assign({
+          episode,
+          progress,
+          watchedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        })
+        .write();
+      
+      history = db.get('playHistories').find({ userId: req.userId, videoId: videoIdNum }).value();
     } else {
       history = {
         id: getNextId('playHistories'),
         userId: req.userId,
-        videoId,
+        videoId: videoIdNum,
         episode,
         progress,
         watchedAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
-      db.data.playHistories.push(history);
+      db.get('playHistories').push(history).write();
     }
-
-    await saveDatabase();
 
     res.json({
       code: 200,
@@ -97,15 +102,15 @@ router.post('/', verifyToken, async (req, res) => {
   }
 });
 
-router.get('/:videoId', verifyToken, async (req, res) => {
+router.get('/:videoId', verifyToken, (req, res) => {
   try {
     const { videoId } = req.params;
     const videoIdNum = parseInt(videoId);
 
-    await db.read();
-    const history = db.data.playHistories.find(h => 
-      h.userId === req.userId && h.videoId === videoIdNum
-    );
+    const history = db.get('playHistories').find({ 
+      userId: req.userId, 
+      videoId: videoIdNum 
+    }).value();
 
     res.json({
       code: 200,
@@ -116,19 +121,18 @@ router.get('/:videoId', verifyToken, async (req, res) => {
   }
 });
 
-router.delete('/:videoId', verifyToken, async (req, res) => {
+router.delete('/:videoId', verifyToken, (req, res) => {
   try {
     const { videoId } = req.params;
     const videoIdNum = parseInt(videoId);
 
-    await db.read();
-    const index = db.data.playHistories.findIndex(h => 
-      h.userId === req.userId && h.videoId === videoIdNum
-    );
+    const history = db.get('playHistories').find({ 
+      userId: req.userId, 
+      videoId: videoIdNum 
+    }).value();
 
-    if (index !== -1) {
-      db.data.playHistories.splice(index, 1);
-      await saveDatabase();
+    if (history) {
+      db.get('playHistories').remove({ userId: req.userId, videoId: videoIdNum }).write();
     }
 
     res.json({
@@ -140,11 +144,11 @@ router.delete('/:videoId', verifyToken, async (req, res) => {
   }
 });
 
-router.delete('/', verifyToken, async (req, res) => {
+router.delete('/', verifyToken, (req, res) => {
   try {
-    await db.read();
-    db.data.playHistories = db.data.playHistories.filter(h => h.userId !== req.userId);
-    await saveDatabase();
+    const histories = db.get('playHistories').value() || [];
+    const filteredHistories = histories.filter(h => h.userId !== req.userId);
+    db.set('playHistories', filteredHistories).write();
 
     res.json({
       code: 200,

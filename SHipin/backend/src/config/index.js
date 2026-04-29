@@ -1,6 +1,5 @@
-const { Low, JSONFile } = require('lowdb');
-const path = require('path');
 const fs = require('fs');
+const path = require('path');
 
 const dataDir = path.join(__dirname, '../../data');
 if (!fs.existsSync(dataDir)) {
@@ -8,8 +7,6 @@ if (!fs.existsSync(dataDir)) {
 }
 
 const dbFile = path.join(dataDir, 'database.json');
-const adapter = new JSONFile(dbFile);
-const db = new Low(adapter);
 
 const defaultData = {
   videos: [],
@@ -47,33 +44,107 @@ const defaultData = {
   }
 };
 
-async function initDatabase() {
-  await db.read();
-  
-  if (!db.data) {
-    db.data = defaultData;
-    await db.write();
-    console.log('✓ Database initialized with default data');
-  } else {
-    if (!db.data.videos) db.data.videos = [];
-    if (!db.data.categories) db.data.categories = defaultData.categories;
-    if (!db.data.users) db.data.users = [];
-    if (!db.data.playHistories) db.data.playHistories = [];
-    if (!db.data.nextIds) db.data.nextIds = defaultData.nextIds;
-    await db.write();
-    console.log('✓ Database loaded');
+let dbData = null;
+
+function loadDatabase() {
+  try {
+    if (fs.existsSync(dbFile)) {
+      const data = fs.readFileSync(dbFile, 'utf8');
+      dbData = JSON.parse(data);
+    } else {
+      dbData = JSON.parse(JSON.stringify(defaultData));
+      saveDatabase();
+    }
+  } catch (error) {
+    console.error('Error loading database:', error);
+    dbData = JSON.parse(JSON.stringify(defaultData));
   }
 }
 
-async function saveDatabase() {
-  await db.write();
+function saveDatabase() {
+  try {
+    fs.writeFileSync(dbFile, JSON.stringify(dbData, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Error saving database:', error);
+  }
+}
+
+function initDatabase() {
+  loadDatabase();
+  
+  if (!dbData.videos) dbData.videos = [];
+  if (!dbData.categories || dbData.categories.length === 0) {
+    dbData.categories = defaultData.categories;
+  }
+  if (!dbData.users) dbData.users = [];
+  if (!dbData.playHistories) dbData.playHistories = [];
+  if (!dbData.nextIds) dbData.nextIds = defaultData.nextIds;
+  
+  saveDatabase();
+  console.log('✓ Database initialized/loaded');
 }
 
 function getNextId(collection) {
-  const id = db.data.nextIds[collection];
-  db.data.nextIds[collection]++;
+  const id = dbData.nextIds[collection];
+  dbData.nextIds[collection]++;
+  saveDatabase();
   return id;
 }
+
+function get(collection) {
+  return {
+    value: () => dbData[collection] || [],
+    find: (query) => ({
+      value: () => {
+        const items = dbData[collection] || [];
+        return items.find(item => {
+          for (const key in query) {
+            if (item[key] !== query[key]) return false;
+          }
+          return true;
+        });
+      },
+      assign: (updates) => {
+        const items = dbData[collection] || [];
+        const index = items.findIndex(item => {
+          for (const key in query) {
+            if (item[key] !== query[key]) return false;
+          }
+          return true;
+        });
+        if (index !== -1) {
+          dbData[collection][index] = { ...items[index], ...updates };
+        }
+        return { write: saveDatabase };
+      }
+    }),
+    push: (item) => {
+      if (!dbData[collection]) dbData[collection] = [];
+      dbData[collection].push(item);
+      return { write: saveDatabase };
+    },
+    remove: (query) => {
+      if (!dbData[collection]) return { write: () => {} };
+      dbData[collection] = dbData[collection].filter(item => {
+        for (const key in query) {
+          if (item[key] === query[key]) return false;
+        }
+        return true;
+      });
+      return { write: saveDatabase };
+    }
+  };
+}
+
+function set(collection, value) {
+  dbData[collection] = value;
+  return { write: saveDatabase };
+}
+
+const db = {
+  get,
+  set
+};
 
 module.exports = {
   db,

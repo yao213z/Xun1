@@ -1,0 +1,211 @@
+{
+  "videos": [],
+  "categories": [
+    {
+      "id": 1,
+      "name": "日漫",
+      "type": "type",
+      "sort": 1,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.858Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 2,
+      "name": "国漫",
+      "type": "type",
+      "sort": 2,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 3,
+      "name": "番剧",
+      "type": "type",
+      "sort": 3,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 4,
+      "name": "剧场版",
+      "type": "type",
+      "sort": 4,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 5,
+      "name": "OVA",
+      "type": "type",
+      "sort": 5,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 6,
+      "name": "影视杂项",
+      "type": "type",
+      "sort": 6,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 7,
+      "name": "恋爱",
+      "type": "category",
+      "sort": 1,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 8,
+      "name": "战斗",
+      "type": "category",
+      "sort": 2,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 9,
+      "name": "搞笑",
+      "type": "category",
+      "sort": 3,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 10,
+      "name": "科幻",
+      "type": "category",
+      "sort": 4,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 11,
+      "name": "奇幻",
+      "type": "category",
+      "sort": 5,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 12,
+      "name": "校园",
+      "type": "category",
+      "sort": 6,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 13,
+      "name": "热血",
+      "type": "category",
+      "sort": 7,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 14,
+      "name": "悬疑",
+      "type": "category",
+      "sort": 8,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 15,
+      "name": "恐怖",
+      "type": "category",
+      "sort": 9,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 16,
+      "name": "治愈",
+      "type": "category",
+      "sort": 10,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 17,
+      "name": "日本",
+      "type": "area",
+      "sort": 1,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 18,
+      "name": "中国",
+      "type": "area",
+      "sort": 2,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 19,
+      "name": "欧美",
+      "type": "area",
+      "sort": 3,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 20,
+      "name": "韩国",
+      "type": "area",
+      "sort": 4,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 21,
+      "name": "连载中",
+      "type": "status",
+      "sort": 1,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    },
+    {
+      "id": 22,
+      "name": "已完结",
+      "type": "status",
+      "sort": 2,
+      "isActive": true,
+      "createdAt": "2026-04-29T15:02:50.859Z",
+      "updatedAt": "2026-04-29T15:02:50.859Z"
+    }
+  ],
+  "users": [],
+  "playHistories": [],
+  "nextIds": {
+    "videos": 1,
+    "categories": 23,
+    "users": 1,
+    "playHistories": 1
+  }
+}

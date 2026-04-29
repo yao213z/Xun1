@@ -1,16 +1,26 @@
-import { createApp } from 'vue';
-import { createPinia } from 'pinia';
-import App from './App.vue';
-import router from './router';
-import './styles/main.css';
-import { useThemeStore } from './stores/theme';
-
-const app = createApp(App);
-
-app.use(createPinia());
-app.use(router);
-
-const themeStore = useThemeStore();
-themeStore.initTheme();
-
-app.mount('#app');
+{
+  "name": "anime-website-frontend",
+  "version": "1.0.0",
+  "description": "二次元动漫影视站 - 前端应用",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": ["anime", "video", "vue3", "vite"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "vue": "^3.4.0",
+    "vue-router": "^4.2.5",
+    "pinia": "^2.1.7",
+    "axios": "^1.6.0",
+    "plyr": "^3.7.8",
+    "dayjs": "^1.11.10"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "vite": "^5.0.0"
+  }
+}

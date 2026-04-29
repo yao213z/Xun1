@@ -1,16 +1,32 @@
-import { createApp } from 'vue';
-import { createPinia } from 'pinia';
-import App from './App.vue';
-import router from './router';
-import './styles/main.css';
-import { useThemeStore } from './stores/theme';
-
-const app = createApp(App);
-
-app.use(createPinia());
-app.use(router);
-
-const themeStore = useThemeStore();
-themeStore.initTheme();
-
-app.mount('#app');
+{
+  "name": "anime-website-backend",
+  "version": "1.0.0",
+  "description": "二次元动漫影视站 - 后端服务",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "crawler": "node src/crawler/index.js"
+  },
+  "keywords": ["anime", "video", "crawler", "express"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^8.0.0",
+    "mongoose-paginate-v2": "^1.7.4",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "dotenv": "^16.3.1",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "node-cron": "^3.0.3",
+    "puppeteer": "^21.5.0",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

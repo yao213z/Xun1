@@ -1,18 +1,17 @@
 const router = require('express').Router();
-const { db, saveDatabase, getNextId } = require('../config');
+const { db, getNextId } = require('../config');
 
-router.get('/', async (req, res) => {
+router.get('/', (req, res) => {
   try {
     const { type } = req.query;
     
-    await db.read();
-    let categories = [...db.data.categories];
+    let categories = db.get('categories').value() || [];
 
     if (type) {
       categories = categories.filter(c => c.type === type);
     }
 
-    categories.sort((a, b) => a.sort - b.sort);
+    categories.sort((a, b) => (a.sort || 0) - (b.sort || 0));
 
     const groupedCategories = {};
     categories.forEach(cat => {
@@ -34,12 +33,12 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/types', async (req, res) => {
+router.get('/types', (req, res) => {
   try {
-    await db.read();
-    const categories = db.data.categories
+    let categories = db.get('categories').value() || [];
+    categories = categories
       .filter(c => c.type === 'type')
-      .sort((a, b) => a.sort - b.sort);
+      .sort((a, b) => (a.sort || 0) - (b.sort || 0));
 
     res.json({
       code: 200,
@@ -50,7 +49,7 @@ router.get('/types', async (req, res) => {
   }
 });
 
-router.get('/years', async (req, res) => {
+router.get('/years', (req, res) => {
   try {
     const currentYear = new Date().getFullYear();
     const years = [];
@@ -73,13 +72,11 @@ router.get('/years', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', (req, res) => {
   try {
     const { name, type, sort } = req.body;
 
-    await db.read();
-    
-    const existing = db.data.categories.find(c => c.name === name && c.type === type);
+    let existing = db.get('categories').find({ name, type }).value();
     if (existing) {
       return res.json({
         code: 200,
@@ -97,8 +94,7 @@ router.post('/', async (req, res) => {
       updatedAt: new Date().toISOString()
     };
 
-    db.data.categories.push(newCategory);
-    await saveDatabase();
+    db.get('categories').push(newCategory).write();
 
     res.json({
       code: 200,
@@ -109,52 +105,52 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', (req, res) => {
   try {
     const { id } = req.params;
     const categoryId = parseInt(id);
     const { name, type, sort, isActive } = req.body;
 
-    await db.read();
-    const category = db.data.categories.find(c => c.id === categoryId);
+    const category = db.get('categories').find({ id: categoryId }).value();
     
     if (!category) {
       return res.status(404).json({ code: 404, message: '分类不存在' });
     }
 
-    Object.assign(category, {
-      name: name !== undefined ? name : category.name,
-      type: type !== undefined ? type : category.type,
-      sort: sort !== undefined ? sort : category.sort,
-      isActive: isActive !== undefined ? isActive : category.isActive,
-      updatedAt: new Date().toISOString()
-    });
-    
-    await saveDatabase();
+    db.get('categories')
+      .find({ id: categoryId })
+      .assign({
+        name: name !== undefined ? name : category.name,
+        type: type !== undefined ? type : category.type,
+        sort: sort !== undefined ? sort : category.sort,
+        isActive: isActive !== undefined ? isActive : category.isActive,
+        updatedAt: new Date().toISOString()
+      })
+      .write();
+
+    const updatedCategory = db.get('categories').find({ id: categoryId }).value();
 
     res.json({
       code: 200,
-      data: { category }
+      data: { category: updatedCategory }
     });
   } catch (error) {
     res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', (req, res) => {
   try {
     const { id } = req.params;
     const categoryId = parseInt(id);
 
-    await db.read();
-    const index = db.data.categories.findIndex(c => c.id === categoryId);
+    const category = db.get('categories').find({ id: categoryId }).value();
     
-    if (index === -1) {
+    if (!category) {
       return res.status(404).json({ code: 404, message: '分类不存在' });
     }
 
-    db.data.categories.splice(index, 1);
-    await saveDatabase();
+    db.get('categories').remove({ id: categoryId }).write();
 
     res.json({
       code: 200,
