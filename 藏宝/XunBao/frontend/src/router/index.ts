@@ -43,61 +43,40 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '发布藏宝', requiresAuth: true }
   },
   {
-    path: '/treasure/hunt/:id',
-    name: 'TreasureHunt',
-    component: () => import('@/views/treasure/hunt.vue'),
+    path: '/hunt/:id',
+    name: 'Hunt',
+    component: () => import('@/views/hunt/index.vue'),
     meta: { title: '寻宝进行中', requiresAuth: true }
   },
   {
     path: '/user',
-    name: 'User',
+    name: 'UserCenter',
     component: () => import('@/views/user/index.vue'),
-    meta: { title: '我的', requiresAuth: true },
-    redirect: '/user/profile',
-    children: [
-      {
-        path: 'profile',
-        name: 'UserProfile',
-        component: () => import('@/views/user/profile.vue'),
-        meta: { title: '个人信息' }
-      },
-      {
-        path: 'treasures',
-        name: 'UserTreasures',
-        component: () => import('@/views/user/treasures.vue'),
-        meta: { title: '我的藏宝' }
-      },
-      {
-        path: 'hunts',
-        name: 'UserHunts',
-        component: () => import('@/views/user/hunts.vue'),
-        meta: { title: '寻宝足迹' }
-      },
-      {
-        path: 'badges',
-        name: 'UserBadges',
-        component: () => import('@/views/user/badges.vue'),
-        meta: { title: '成就徽章' }
-      },
-      {
-        path: 'timeline',
-        name: 'UserTimeline',
-        component: () => import('@/views/user/timeline.vue'),
-        meta: { title: '动态时间轴' }
-      },
-      {
-        path: 'favorites',
-        name: 'UserFavorites',
-        component: () => import('@/views/user/favorites.vue'),
-        meta: { title: '我的收藏' }
-      }
-    ]
+    meta: { title: '我的', requiresAuth: true }
   },
   {
     path: '/user/:id',
     name: 'UserHome',
-    component: () => import('@/views/user/home.vue'),
+    component: () => import('@/views/user/index.vue'),
     meta: { title: '用户主页', requiresAuth: false }
+  },
+  {
+    path: '/social',
+    name: 'Social',
+    component: () => import('@/views/social/index.vue'),
+    meta: { title: '社交广场', requiresAuth: false }
+  },
+  {
+    path: '/social/create',
+    name: 'SocialCreate',
+    component: () => import('@/views/social/create.vue'),
+    meta: { title: '发布帖子', requiresAuth: true }
+  },
+  {
+    path: '/social/:id',
+    name: 'SocialDetail',
+    component: () => import('@/views/social/detail.vue'),
+    meta: { title: '帖子详情', requiresAuth: false }
   },
   {
     path: '/log',
