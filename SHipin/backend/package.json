@@ -1,110 +1,35 @@
-const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
-
-router.get('/', verifyToken, async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
-      }
-    };
-
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
-    
-    res.json({
-      code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
+{
+  "name": "anime-website-backend",
+  "version": "1.0.0",
+  "description": "二次元动漫影视站 - 后端服务",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "crawler": "node src/crawler/index.js"
+  },
+  "keywords": [
+    "anime",
+    "video",
+    "crawler",
+    "express"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "bcryptjs": "^2.4.3",
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "lowdb": "^6.1.1",
+    "morgan": "^1.10.0",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
   }
-});
-
-router.post('/', verifyToken, async (req, res) => {
-  try {
-    const { videoId, episode, progress = 0 } = req.body;
-
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
-    }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
-      });
-    }
-
-    await history.save();
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.get('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.delete('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      message: '删除成功'
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-module.exports = router;
+}

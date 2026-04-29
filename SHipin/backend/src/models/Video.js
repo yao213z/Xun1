@@ -1,110 +1,122 @@
-const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
+const { DataTypes, Model } = require('sequelize');
+const sequelize = require('../config');
 
-router.get('/', verifyToken, async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
-      }
-    };
+class Video extends Model {}
 
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
-    
-    res.json({
-      code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
+Video.init({
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  title: {
+    type: DataTypes.STRING(500),
+    allowNull: false
+  },
+  cover: {
+    type: DataTypes.STRING(1000),
+    allowNull: true
+  },
+  description: {
+    type: DataTypes.TEXT,
+    allowNull: true
+  },
+  type: {
+    type: DataTypes.STRING(50),
+    allowNull: true,
+    comment: '类型：日漫、国漫、番剧、剧场版、OVA、影视杂项'
+  },
+  category: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    comment: '分类：恋爱、战斗、搞笑、科幻等'
+  },
+  year: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  area: {
+    type: DataTypes.STRING(50),
+    allowNull: true,
+    comment: '地区：日本、中国、欧美等'
+  },
+  status: {
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    defaultValue: 'ongoing',
+    comment: '状态：ongoing(连载中), completed(已完结)'
+  },
+  currentEpisode: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 1,
+    comment: '当前更新到第几集'
+  },
+  totalEpisodes: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    comment: '总集数（完结番剧有）'
+  },
+  episodes: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    comment: 'JSON格式的剧集列表，包含每集的标题和播放链接'
+  },
+  tags: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+    comment: '标签，逗号分隔'
+  },
+  rating: {
+    type: DataTypes.FLOAT,
+    allowNull: true,
+    defaultValue: 0,
+    comment: '评分'
+  },
+  viewCount: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+    comment: '播放次数'
+  },
+  sourceUrl: {
+    type: DataTypes.STRING(1000),
+    allowNull: true,
+    comment: '来源网站URL'
+  },
+  sourceId: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    comment: '来源网站的唯一标识'
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+    comment: '资源是否有效'
+  },
+  lastCheckedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    comment: '上次检查资源有效性的时间'
   }
+}, {
+  sequelize,
+  modelName: 'Video',
+  tableName: 'videos',
+  timestamps: true,
+  indexes: [
+    { fields: ['title'] },
+    { fields: ['type'] },
+    { fields: ['category'] },
+    { fields: ['year'] },
+    { fields: ['area'] },
+    { fields: ['status'] },
+    { fields: ['rating'] },
+    { fields: ['viewCount'] },
+    { fields: ['createdAt'] },
+    { fields: ['sourceId'] }
+  ]
 });
 
-router.post('/', verifyToken, async (req, res) => {
-  try {
-    const { videoId, episode, progress = 0 } = req.body;
-
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
-    }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
-      });
-    }
-
-    await history.save();
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.get('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.delete('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      message: '删除成功'
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-module.exports = router;
+module.exports = Video;

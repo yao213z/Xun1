@@ -1,32 +1,32 @@
 const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
+const { db, saveDatabase, getNextId } = require('../config');
 
-router.get('/', verifyToken, async (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
-      }
-    };
-
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
+    const { type } = req.query;
     
+    await db.read();
+    let categories = [...db.data.categories];
+
+    if (type) {
+      categories = categories.filter(c => c.type === type);
+    }
+
+    categories.sort((a, b) => a.sort - b.sort);
+
+    const groupedCategories = {};
+    categories.forEach(cat => {
+      if (!groupedCategories[cat.type]) {
+        groupedCategories[cat.type] = [];
+      }
+      groupedCategories[cat.type].push(cat);
+    });
+
     res.json({
       code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
+      data: { 
+        categories,
+        grouped: groupedCategories
       }
     });
   } catch (error) {
@@ -34,69 +34,127 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
-router.post('/', verifyToken, async (req, res) => {
+router.get('/types', async (req, res) => {
   try {
-    const { videoId, episode, progress = 0 } = req.body;
+    await db.read();
+    const categories = db.data.categories
+      .filter(c => c.type === 'type')
+      .sort((a, b) => a.sort - b.sort);
 
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
-    }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
+    res.json({
+      code: 200,
+      data: { categories }
     });
+  } catch (error) {
+    res.status(500).json({ code: 500, message: error.message });
+  }
+});
 
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
+router.get('/years', async (req, res) => {
+  try {
+    const currentYear = new Date().getFullYear();
+    const years = [];
+    
+    for (let year = currentYear; year >= 1990; year--) {
+      years.push({
+        id: currentYear - year + 1,
+        name: year.toString(),
+        type: 'year',
+        sort: currentYear - year
       });
     }
 
-    await history.save();
-
     res.json({
       code: 200,
-      data: { history }
+      data: { categories: years }
     });
   } catch (error) {
     res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.get('/:videoId', verifyToken, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
-    const { videoId } = req.params;
+    const { name, type, sort } = req.body;
 
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
+    await db.read();
+    
+    const existing = db.data.categories.find(c => c.name === name && c.type === type);
+    if (existing) {
+      return res.json({
+        code: 200,
+        data: { category: existing, created: false }
+      });
+    }
+
+    const newCategory = {
+      id: getNextId('categories'),
+      name,
+      type,
+      sort: sort || 0,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    db.data.categories.push(newCategory);
+    await saveDatabase();
 
     res.json({
       code: 200,
-      data: { history }
+      data: { category: newCategory, created: true }
     });
   } catch (error) {
     res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.delete('/:videoId', verifyToken, async (req, res) => {
+router.put('/:id', async (req, res) => {
   try {
-    const { videoId } = req.params;
+    const { id } = req.params;
+    const categoryId = parseInt(id);
+    const { name, type, sort, isActive } = req.body;
 
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
+    await db.read();
+    const category = db.data.categories.find(c => c.id === categoryId);
+    
+    if (!category) {
+      return res.status(404).json({ code: 404, message: '分类不存在' });
+    }
+
+    Object.assign(category, {
+      name: name !== undefined ? name : category.name,
+      type: type !== undefined ? type : category.type,
+      sort: sort !== undefined ? sort : category.sort,
+      isActive: isActive !== undefined ? isActive : category.isActive,
+      updatedAt: new Date().toISOString()
     });
+    
+    await saveDatabase();
+
+    res.json({
+      code: 200,
+      data: { category }
+    });
+  } catch (error) {
+    res.status(500).json({ code: 500, message: error.message });
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const categoryId = parseInt(id);
+
+    await db.read();
+    const index = db.data.categories.findIndex(c => c.id === categoryId);
+    
+    if (index === -1) {
+      return res.status(404).json({ code: 404, message: '分类不存在' });
+    }
+
+    db.data.categories.splice(index, 1);
+    await saveDatabase();
 
     res.json({
       code: 200,

@@ -1,110 +1,85 @@
-const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
 
-router.get('/', verifyToken, async (req, res) => {
+const { initDatabase } = require('./config');
+
+const videosRouter = require('./routes/videos');
+const categoriesRouter = require('./routes/categories');
+const authRouter = require('./routes/auth');
+const historyRouter = require('./routes/history');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false
+}));
+
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? process.env.FRONTEND_URL 
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  credentials: true
+}));
+
+app.use(morgan('combined'));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+app.use('/api/videos', videosRouter);
+app.use('/api/categories', categoriesRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/history', historyRouter);
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    database: 'lowdb (JSON file)'
+  });
+});
+
+app.use((err, req, res, next) => {
+  console.error('Error:', err);
+  res.status(err.status || 500).json({
+    code: err.status || 500,
+    message: err.message || 'Internal Server Error'
+  });
+});
+
+async function startServer() {
   try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
-      }
-    };
-
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
+    await initDatabase();
     
-    res.json({
-      code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
-      }
+    app.listen(PORT, () => {
+      console.log(`
+╔════════════════════════════════════════════════════════════╗
+║           二次元动漫影视站 - 后端服务已启动                   ║
+╠════════════════════════════════════════════════════════════╣
+║  服务地址: http://localhost:${PORT}                          ║
+║  数据库: LowDB (JSON File)                                   ║
+║  环境: ${process.env.NODE_ENV || 'development'}             ║
+╠════════════════════════════════════════════════════════════╣
+║  API 接口:                                                    ║
+║  - GET  /api/health            健康检查                       ║
+║  - GET  /api/videos            视频列表                       ║
+║  - GET  /api/videos/:id        视频详情                       ║
+║  - GET  /api/categories        分类列表                       ║
+║  - POST /api/auth/register     用户注册                       ║
+║  - POST /api/auth/login        用户登录                       ║
+╚════════════════════════════════════════════════════════════╝
+      `);
     });
   } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
+    console.error('✗ Failed to start server:', error);
+    process.exit(1);
   }
-});
+}
 
-router.post('/', verifyToken, async (req, res) => {
-  try {
-    const { videoId, episode, progress = 0 } = req.body;
+startServer();
 
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
-    }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
-      });
-    }
-
-    await history.save();
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.get('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.delete('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      message: '删除成功'
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-module.exports = router;
+module.exports = app;

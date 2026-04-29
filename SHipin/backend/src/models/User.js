@@ -1,110 +1,75 @@
-const router = require('express').Router();
-const { verifyToken } = require('../middleware/auth');
-const PlayHistory = require('../models/PlayHistory');
-const Video = require('../models/Video');
+const { DataTypes, Model } = require('sequelize');
+const sequelize = require('../config');
+const bcrypt = require('bcryptjs');
 
-router.get('/', verifyToken, async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const options = {
-      page: parseInt(page),
-      limit: parseInt(limit),
-      sort: { updatedAt: -1 },
-      populate: {
-        path: 'videoId',
-        select: 'title cover status currentEpisode totalEpisodes'
+class User extends Model {}
+
+User.init({
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  username: {
+    type: DataTypes.STRING(50),
+    allowNull: false,
+    unique: true,
+    comment: '用户名'
+  },
+  email: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+    unique: true,
+    comment: '邮箱'
+  },
+  password: {
+    type: DataTypes.STRING(255),
+    allowNull: false,
+    comment: '密码（加密后）'
+  },
+  avatar: {
+    type: DataTypes.STRING(500),
+    allowNull: true,
+    comment: '头像URL'
+  },
+  role: {
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    defaultValue: 'user',
+    comment: '角色：user(普通用户), admin(管理员)'
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+    comment: '是否启用'
+  }
+}, {
+  sequelize,
+  modelName: 'User',
+  tableName: 'users',
+  timestamps: true,
+  indexes: [
+    { fields: ['username'] },
+    { fields: ['email'] },
+    { fields: ['role'] }
+  ],
+  hooks: {
+    beforeCreate: async (user) => {
+      if (user.password) {
+        user.password = await bcrypt.hash(user.password, 10);
       }
-    };
-
-    const histories = await PlayHistory.paginate({ userId: req.userId }, options);
-    
-    res.json({
-      code: 200,
-      data: {
-        histories: histories.docs,
-        pagination: {
-          page: histories.page,
-          totalPages: histories.totalPages,
-          total: histories.totalDocs
-        }
+    },
+    beforeUpdate: async (user) => {
+      if (user.changed('password')) {
+        user.password = await bcrypt.hash(user.password, 10);
       }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.post('/', verifyToken, async (req, res) => {
-  try {
-    const { videoId, episode, progress = 0 } = req.body;
-
-    const video = await Video.findById(videoId);
-    if (!video) {
-      return res.status(404).json({ code: 404, message: '视频不存在' });
     }
-
-    let history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    if (history) {
-      history.episode = episode;
-      history.progress = progress;
-    } else {
-      history = new PlayHistory({
-        userId: req.userId,
-        videoId,
-        episode,
-        progress
-      });
-    }
-
-    await history.save();
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
   }
 });
 
-router.get('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
+User.prototype.validatePassword = async function (password) {
+  return bcrypt.compare(password, this.password);
+};
 
-    const history = await PlayHistory.findOne({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      data: { history }
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-router.delete('/:videoId', verifyToken, async (req, res) => {
-  try {
-    const { videoId } = req.params;
-
-    await PlayHistory.findOneAndDelete({
-      userId: req.userId,
-      videoId
-    });
-
-    res.json({
-      code: 200,
-      message: '删除成功'
-    });
-  } catch (error) {
-    res.status(500).json({ code: 500, message: error.message });
-  }
-});
-
-module.exports = router;
+module.exports = User;
