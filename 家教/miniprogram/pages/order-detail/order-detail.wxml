@@ -1,0 +1,107 @@
+<view class="container">
+  <view class="order-card card">
+    <view class="order-header">
+      <text class="order-status status-{{order.status}}">{{statusText[order.status]}}</text>
+      <text class="order-time">创建时间: {{formatTime(order.created_at)}}</text>
+    </view>
+    
+    <view class="task-info">
+      <text class="task-title">{{order.task_title}}</text>
+      <view class="task-tags">
+        <text class="tag tag-primary">{{order.subject}}</text>
+        <text class="tag tag-success">{{order.grade}}</text>
+      </view>
+      <view class="task-price">
+        报酬: <text class="price">¥{{order.price}}/{{order.price_unit === 'hour' ? '小时' : order.price_unit === 'session' ? '次' : '月'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card card" wx:if="{{userInfo.role === 'parent'}}">
+    <view class="info-header">
+      <text class="info-title">家教老师</text>
+    </view>
+    <view class="user-info">
+      <image class="avatar" src="{{order.student_avatar || ''}}" mode="aspectFill" wx:if="{{order.student_avatar}}" />
+      <view class="user-detail">
+        <text class="nickname">{{order.student_nickname}}</text>
+        <text class="sub-text">信用分: {{order.credit_score}}</text>
+        <text class="sub-text" wx:if="{{order.student_phone}}">电话: {{order.student_phone}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card card" wx:if="{{userInfo.role === 'student'}}">
+    <view class="info-header">
+      <text class="info-title">家长信息</text>
+    </view>
+    <view class="user-info">
+      <image class="avatar" src="{{order.parent_avatar || ''}}" mode="aspectFill" wx:if="{{order.parent_avatar}}" />
+      <view class="user-detail">
+        <text class="nickname">{{order.parent_nickname}}</text>
+        <text class="sub-text" wx:if="{{order.parent_phone}}">电话: {{order.parent_phone}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="info-card card" wx:if="{{order.task_desc || order.address}}">
+    <view class="info-header">
+      <text class="info-title">任务详情</text>
+    </view>
+    <view class="detail-row" wx:if="{{order.task_desc}}">
+      <text class="detail-label">任务描述</text>
+      <text class="detail-value">{{order.task_desc}}</text>
+    </view>
+    <view class="detail-row" wx:if="{{order.address}}">
+      <text class="detail-label">上课地点</text>
+      <text class="detail-value">📍 {{order.address}}</text>
+    </view>
+    <view class="detail-row" wx:if="{{order.start_time}}">
+      <text class="detail-label">开始时间</text>
+      <text class="detail-value">{{formatDate(order.start_time)}}</text>
+    </view>
+    <view class="detail-row" wx:if="{{order.end_time}}">
+      <text class="detail-label">结束时间</text>
+      <text class="detail-value">{{formatDate(order.end_time)}}</text>
+    </view>
+  </view>
+
+  <view class="review-card card" wx:if="{{order.review}}">
+    <view class="info-header">
+      <text class="info-title">家长评价</text>
+    </view>
+    <view class="rating-section">
+      <view class="stars">
+        <text class="star {{index < order.review.rating ? 'active' : ''}}" wx:for="{{5}}" wx:key="index">★</text>
+      </view>
+      <text class="rating-text">{{order.review.rating}}分</text>
+    </view>
+    <view class="review-content" wx:if="{{order.review.comment}}">
+      {{order.review.comment}}
+    </view>
+  </view>
+
+  <view class="bottom-bar" wx:if="{{showActionBar}}">
+    <button 
+      class="btn btn-primary btn-block" 
+      wx:if="{{order.status === 'accepted' && userInfo.role === 'student'}}"
+      bindtap="completeOrder"
+    >
+      标记完成
+    </button>
+    <button 
+      class="btn btn-success btn-block" 
+      wx:if="{{order.status === 'completed' && userInfo.role === 'parent'}}"
+      bindtap="confirmOrder"
+    >
+      确认完成
+    </button>
+    <button 
+      class="btn btn-primary btn-block" 
+      wx:if="{{order.status === 'confirmed' && userInfo.role === 'parent'}}"
+      bindtap="goToReview"
+    >
+      去评价
+    </button>
+  </view>
+</view>

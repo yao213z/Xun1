@@ -1,0 +1,31 @@
+<view class="container login-container">
+  <view class="login-header">
+    <view class="logo">
+      <text class="logo-icon">📚</text>
+    </view>
+    <text class="title">家教任务派发系统</text>
+    <text class="subtitle">为您提供优质的家教服务</text>
+  </view>
+
+  <view class="login-content">
+    <button 
+      class="btn btn-primary btn-block login-btn" 
+      open-type="getUserInfo" 
+      bindgetuserinfo="onGetUserInfo"
+      wx:if="{{!isLogging}}"
+    >
+      <text class="wechat-icon">✓</text>
+      微信一键登录
+    </button>
+    <view class="loading-btn" wx:else>
+      <view class="loading-spinner"></view>
+      <text>登录中...</text>
+    </view>
+  </view>
+
+  <view class="login-footer">
+    <text class="agreement">
+      登录即表示同意 <text class="link">用户协议</text> 和 <text class="link">隐私政策</text>
+    </text>
+  </view>
+</view>

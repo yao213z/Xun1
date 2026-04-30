@@ -1,0 +1,105 @@
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #1989fa 0%, #4a9eff 100%);
+}
+
+.login-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 120rpx 0 80rpx;
+  color: #fff;
+}
+
+.logo {
+  width: 160rpx;
+  height: 160rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 40rpx;
+}
+
+.logo-icon {
+  font-size: 80rpx;
+}
+
+.login-header .title {
+  font-size: 44rpx;
+  font-weight: bold;
+  margin-bottom: 16rpx;
+}
+
+.login-header .subtitle {
+  font-size: 28rpx;
+  opacity: 0.8;
+}
+
+.login-content {
+  flex: 1;
+  padding: 0 40rpx;
+}
+
+.login-btn {
+  background-color: #07c160 !important;
+  border-radius: 44rpx;
+  font-size: 32rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  margin-top: 60rpx;
+}
+
+.login-btn::after {
+  border: none;
+}
+
+.wechat-icon {
+  margin-right: 12rpx;
+  font-size: 36rpx;
+}
+
+.loading-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 0;
+  color: #fff;
+}
+
+.loading-spinner {
+  width: 40rpx;
+  height: 40rpx;
+  border: 4rpx solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 16rpx;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.login-footer {
+  padding: 40rpx;
+  text-align: center;
+}
+
+.agreement {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.link {
+  color: #fff;
+  text-decoration: underline;
+}

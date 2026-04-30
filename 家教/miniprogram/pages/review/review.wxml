@@ -1,0 +1,74 @@
+<view class="container">
+  <view class="order-info card">
+    <view class="info-header">
+      <text class="info-title">订单信息</text>
+    </view>
+    <view class="info-content" wx:if="{{order}}">
+      <view class="info-row">
+        <text class="info-label">任务标题</text>
+        <text class="info-value">{{order.task_title}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">科目</text>
+        <text class="info-value">{{order.subject}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">年级</text>
+        <text class="info-value">{{order.grade}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">家教老师</text>
+        <view class="student-info">
+          <image class="avatar" src="{{order.student_avatar || ''}}" mode="aspectFill" wx:if="{{order.student_avatar}}" />
+          <text class="nickname">{{order.student_nickname}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="review-section card">
+    <view class="section-header">
+      <text class="section-title">评分</text>
+    </view>
+    <view class="rating-section">
+      <view class="stars">
+        <view 
+          class="star-item {{index < rating ? 'active' : ''}}" 
+          wx:for="{{5}}" 
+          wx:key="index"
+          bindtap="setRating"
+          data-rating="{{index + 1}}"
+        >
+          <text class="star-icon">★</text>
+        </view>
+      </view>
+      <view class="rating-text">
+        <text class="rating-value">{{ratingText[rating]}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="review-section card">
+    <view class="section-header">
+      <text class="section-title">评价内容</text>
+      <text class="char-count">{{comment.length}}/500</text>
+    </view>
+    <textarea 
+      class="review-textarea" 
+      placeholder="请输入您的评价内容，帮助其他家长了解这位老师的教学质量..."
+      value="{{comment}}"
+      bindinput="onCommentChange"
+      maxlength="500"
+    />
+  </view>
+
+  <view class="bottom-bar">
+    <button 
+      class="btn btn-primary btn-block submit-btn" 
+      bindtap="submit"
+      disabled="{{rating === 0 || isSubmitting}}"
+    >
+      {{isSubmitting ? '提交中...' : '提交评价'}}
+    </button>
+  </view>
+</view>

@@ -1,0 +1,112 @@
+<view class="container">
+  <view class="header">
+    <view class="user-info">
+      <image class="avatar" src="{{userInfo.avatar || ''}}" mode="aspectFill" wx:if="{{userInfo.avatar}}" />
+      <view class="user-detail">
+        <text class="nickname">{{userInfo.nickname || '未设置昵称'}}</text>
+        <view class="role-badge">
+          <text class="role-icon">{{roleIcon[userInfo.role]}}</text>
+          <text class="role-text">{{roleText[userInfo.role]}}</text>
+        </view>
+      </view>
+    </view>
+    
+    <view class="credit-section" wx:if="{{userInfo.role === 'student' && userInfo.profile}}">
+      <view class="credit-item">
+        <text class="credit-label">信用分</text>
+        <text class="credit-value">{{userInfo.profile.credit_score || 100}}</text>
+      </view>
+    </view>
+
+    <view class="status-section" wx:if="{{userInfo.role === 'student'}}">
+      <view class="status-item">
+        <text class="status-label">学生证审核</text>
+        <view class="status-value">
+          <text class="status-text status-{{userInfo.studentIdStatus || 'none'}}">
+            {{studentStatusText[userInfo.studentIdStatus] || '未上传'}}
+          </text>
+          <text class="arrow" wx:if="{{userInfo.studentIdStatus !== 'verified'}}">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="menu-list">
+    <view class="menu-item" bindtap="goToMyTasks">
+      <view class="menu-left">
+        <text class="menu-icon">📋</text>
+        <text class="menu-text">我的任务</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-item" bindtap="goToOrders">
+      <view class="menu-left">
+        <text class="menu-icon">📦</text>
+        <text class="menu-text">我的订单</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-item" bindtap="goToReviews" wx:if="{{userInfo.role === 'student'}}">
+      <view class="menu-left">
+        <text class="menu-icon">⭐</text>
+        <text class="menu-text">我的评价</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-item" bindtap="goToStudentId" wx:if="{{userInfo.role === 'student'}}">
+      <view class="menu-left">
+        <text class="menu-icon">🎫</text>
+        <text class="menu-text">学生证认证</text>
+      </view>
+      <view class="menu-right">
+        <text class="status-{{userInfo.studentIdStatus || 'none'}}">
+          {{studentStatusText[userInfo.studentIdStatus] || '未上传'}}
+        </text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+
+    <view class="menu-item" bindtap="goToPublish" wx:if="{{userInfo.role === 'parent'}}">
+      <view class="menu-left">
+        <text class="menu-icon">➕</text>
+        <text class="menu-text">发布任务</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-item" bindtap="goToAdmin" wx:if="{{userInfo.role === 'admin'}}">
+      <view class="menu-left">
+        <text class="menu-icon">⚙️</text>
+        <text class="menu-text">管理后台</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-divider"></view>
+
+    <view class="menu-item" bindtap="editProfile">
+      <view class="menu-left">
+        <text class="menu-icon">👤</text>
+        <text class="menu-text">编辑资料</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+
+    <view class="menu-item" bindtap="switchRole">
+      <view class="menu-left">
+        <text class="menu-icon">🔄</text>
+        <text class="menu-text">切换身份</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="footer">
+    <button class="btn btn-default btn-block logout-btn" bindtap="logout">
+      退出登录
+    </button>
+  </view>
+</view>

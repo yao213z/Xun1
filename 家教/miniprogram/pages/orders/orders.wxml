@@ -1,0 +1,112 @@
+<view class="container">
+  <view class="status-tabs">
+    <view 
+      class="tab-item {{currentStatus === '' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status=""
+    >
+      全部
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'accepted' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="accepted"
+    >
+      已接单
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'completed' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="completed"
+    >
+      已完成
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'confirmed' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="confirmed"
+    >
+      待评价
+    </view>
+  </view>
+
+  <view class="order-list" wx:if="{{orders.length > 0}}">
+    <view class="order-card" wx:for="{{orders}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+      <view class="order-header">
+        <text class="order-status status-{{item.status}}">{{statusText[item.status]}}</text>
+        <text class="order-time">{{formatTime(item.created_at)}}</text>
+      </view>
+
+      <view class="order-content">
+        <view class="task-info">
+          <text class="task-title">{{item.task_title || item.title}}</text>
+          <view class="task-tags">
+            <text class="tag tag-primary">{{item.subject}}</text>
+            <text class="tag tag-success">{{item.grade}}</text>
+          </view>
+        </view>
+
+        <view class="other-info">
+          <image 
+            class="avatar" 
+            src="{{userInfo.role === 'parent' ? item.student_avatar : item.parent_avatar}}" 
+            mode="aspectFill" 
+            wx:if="{{userInfo.role === 'parent' ? item.student_avatar : item.parent_avatar}}"
+          />
+          <view class="other-detail">
+            <text class="nickname">
+              {{userInfo.role === 'parent' ? (item.student_nickname || '家教老师') : (item.parent_nickname || '家长用户')}}
+            </text>
+            <text class="sub-text" wx:if="{{userInfo.role === 'parent' && item.credit_score}}">
+              信用分: {{item.credit_score}}
+            </text>
+          </view>
+        </view>
+      </view>
+
+      <view class="order-footer">
+        <text class="price">¥{{item.price}}/{{item.price_unit === 'hour' ? '小时' : item.price_unit === 'session' ? '次' : '月'}}</text>
+        <view class="actions" wx:if="{{item.status === 'accepted' || item.status === 'completed' || item.status === 'confirmed'}}">
+          <button 
+            class="btn btn-small btn-primary" 
+            wx:if="{{item.status === 'accepted' && userInfo.role === 'student'}}"
+            catchtap="completeOrder"
+            data-id="{{item.id}}"
+          >
+            标记完成
+          </button>
+          <button 
+            class="btn btn-small btn-success" 
+            wx:if="{{item.status === 'completed' && userInfo.role === 'parent'}}"
+            catchtap="confirmOrder"
+            data-id="{{item.id}}"
+          >
+            确认完成
+          </button>
+          <button 
+            class="btn btn-small btn-primary" 
+            wx:if="{{item.status === 'confirmed' && userInfo.role === 'parent'}}"
+            catchtap="goToReview"
+            data-id="{{item.id}}"
+            data-order-id="{{item.id}}"
+          >
+            去评价
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <view class="empty-icon">📦</view>
+    <view class="empty-text">暂无订单</view>
+  </view>
+
+  <view class="loading-more" wx:if="{{loading}}">
+    加载中...
+  </view>
+
+  <view class="no-more" wx:if="{{!loading && hasMore === false && orders.length > 0}}">
+    没有更多了
+  </view>
+</view>

@@ -1,0 +1,82 @@
+<view class="container">
+  <view class="status-tabs">
+    <view 
+      class="tab-item {{currentStatus === '' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status=""
+    >
+      全部
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'published' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="published"
+    >
+      招募中
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'accepted' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="accepted"
+    >
+      已接单
+    </view>
+    <view 
+      class="tab-item {{currentStatus === 'cancelled' ? 'active' : ''}}" 
+      bindtap="switchStatus" 
+      data-status="cancelled"
+    >
+      已取消
+    </view>
+  </view>
+
+  <view class="task-list" wx:if="{{tasks.length > 0}}">
+    <view class="task-card" wx:for="{{tasks}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+      <view class="task-header">
+        <text class="task-title">{{item.title}}</text>
+        <view class="status-tag tag-{{item.status}}">
+          {{statusText[item.status]}}
+        </view>
+      </view>
+
+      <view class="task-info">
+        <view class="info-row">
+          <text class="tag tag-primary">{{item.subject}}</text>
+          <text class="tag tag-success">{{item.grade}}</text>
+        </view>
+        <view class="info-row">
+          <text class="price">¥{{item.price}}/{{item.price_unit === 'hour' ? '小时' : item.price_unit === 'session' ? '次' : '月'}}</text>
+        </view>
+      </view>
+
+      <view class="task-footer">
+        <text class="time">{{formatTime(item.created_at)}}</text>
+        <view class="actions" wx:if="{{item.status === 'published'}}">
+          <button class="btn btn-small btn-default" catchtap="editTask" data-id="{{item.id}}">编辑</button>
+          <button class="btn btn-small btn-danger" catchtap="cancelTask" data-id="{{item.id}}">取消</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <view class="empty-icon">📋</view>
+    <view class="empty-text">暂无任务</view>
+    <button class="btn btn-primary btn-small mt-30" wx:if="{{userInfo.role === 'parent'}}" bindtap="goToPublish">
+      发布任务
+    </button>
+  </view>
+
+  <view class="loading-more" wx:if="{{loading}}">
+    加载中...
+  </view>
+
+  <view class="no-more" wx:if="{{!loading && hasMore === false && tasks.length > 0}}">
+    没有更多了
+  </view>
+
+  <view class="fab" wx:if="{{userInfo.role === 'parent'}}" bindtap="goToPublish">
+    <text class="fab-icon">+</text>
+    <text class="fab-text">发布</text>
+  </view>
+</view>

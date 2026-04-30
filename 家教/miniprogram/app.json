@@ -1,0 +1,51 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/login/login",
+    "pages/register/register",
+    "pages/task-square/task-square",
+    "pages/task-detail/task-detail",
+    "pages/task-publish/task-publish",
+    "pages/my-tasks/my-tasks",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/review/review",
+    "pages/student-id/student-id",
+    "pages/profile/profile",
+    "pages/admin/admin",
+    "pages/admin-students/admin-students",
+    "pages/admin-users/admin-users"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#1989fa",
+    "navigationBarTitleText": "家教任务派发系统",
+    "navigationBarTextStyle": "white"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#1989fa",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/task-square/task-square",
+        "text": "任务广场"
+      },
+      {
+        "pagePath": "pages/my-tasks/my-tasks",
+        "text": "我的任务"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "我的订单"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

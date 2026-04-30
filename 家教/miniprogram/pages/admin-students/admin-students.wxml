@@ -1,0 +1,61 @@
+<view class="container">
+  <view class="student-list" wx:if="{{students.length > 0}}">
+    <view class="student-card" wx:for="{{students}}" wx:key="id">
+      <view class="student-header">
+        <view class="user-info">
+          <image class="avatar" src="{{item.avatar || ''}}" mode="aspectFill" wx:if="{{item.avatar}}" />
+          <view class="user-detail">
+            <text class="nickname">{{item.nickname}}</text>
+            <text class="phone" wx:if="{{item.phone}}">{{item.phone}}</text>
+          </view>
+        </view>
+        <text class="time">{{formatTime(item.created_at)}}</text>
+      </view>
+
+      <view class="id-card-section" wx:if="{{item.student_id_card}}">
+        <text class="section-label">学生证照片</text>
+        <image class="id-card-image" src="{{item.student_id_card}}" mode="aspectFit" bindtap="previewImage" data-url="{{item.student_id_card}}" />
+      </view>
+
+      <view class="action-buttons">
+        <button class="btn btn-small btn-success" bindtap="verifyStudent" data-id="{{item.id}}" data-status="verified">
+          通过
+        </button>
+        <button class="btn btn-small btn-danger" bindtap="showRejectModal" data-id="{{item.id}}">
+          拒绝
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <view class="empty-icon">✅</view>
+    <view class="empty-text">暂无待审核的学生证</view>
+  </view>
+
+  <view class="loading-more" wx:if="{{loading}}">
+    加载中...
+  </view>
+</view>
+
+<view class="reject-modal" wx:if="{{showRejectModal}}">
+  <view class="modal-mask" bindtap="hideRejectModal"></view>
+  <view class="modal-content">
+    <view class="modal-header">
+      <text class="modal-title">拒绝原因</text>
+    </view>
+    <view class="modal-body">
+      <textarea 
+        class="reject-textarea" 
+        placeholder="请输入拒绝原因..."
+        value="{{rejectReason}}"
+        bindinput="onRejectReasonChange"
+        maxlength="200"
+      />
+    </view>
+    <view class="modal-footer">
+      <button class="btn btn-small btn-default" bindtap="hideRejectModal">取消</button>
+      <button class="btn btn-small btn-danger" bindtap="confirmReject">确认拒绝</button>
+    </view>
+  </view>
+</view>
