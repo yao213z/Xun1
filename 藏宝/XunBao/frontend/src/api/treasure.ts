@@ -140,3 +140,25 @@ export function getMyCreatedTreasures(params?: { pageNum?: number; pageSize?: nu
 export function getCluesByTreasureId(treasureId: number) {
   return get<TreasureClue[]>(`/treasure/${treasureId}/clues`)
 }
+
+export const getNearbyTreasures = getTreasuresNearby;
+export const getTreasureDetail = getTreasureById;
+
+export function startHunt(treasureId: number) {
+  return post<{ id: number }>(`/treasure/hunt/${treasureId}`)
+}
+
+export function toggleFavorite(treasureId: number) {
+  return post<{ isFavorited: boolean }>(`/treasure/favorite/${treasureId}`)
+}
+
+export function updateTreasureStatus(treasureId: number, status: number) {
+  return put(`/treasure/${treasureId}/status`, { status })
+}
+
+export function getUserTreasures(userId: number, params?: { pageNum?: number; pageSize?: number; status?: number }) {
+  return get<{
+    list: Treasure[]
+    total: number
+  }>(`/treasure/user/${userId}`, { params })
+}

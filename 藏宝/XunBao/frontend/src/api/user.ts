@@ -130,3 +130,36 @@ export function getCheckinStatus() {
     thisMonthDays: number
   }>('/user/checkin-status')
 }
+
+export const signIn = checkin;
+export const getSignInInfo = getCheckinStatus;
+export const updateProfile = updateUserProfile;
+export const getUserDetail = getUserProfile;
+
+export function getAllBadges() {
+  return get<{
+    id: number
+    name: string
+    description: string
+    rarity: number
+    pointsReward: number
+  }[]>('/user/badges/all')
+}
+
+export function changePassword(data: { oldPassword: string; newPassword: string; confirmPassword: string }) {
+  return put('/user/password', data)
+}
+
+export function getUserTreasures(userId: number, params?: { pageNum?: number; pageSize?: number }) {
+  return get<{
+    list: any[]
+    total: number
+  }>(`/treasure/user/${userId}`, { params })
+}
+
+export function getUserFavorites(userId: number, params?: { pageNum?: number; pageSize?: number }) {
+  return get<{
+    list: any[]
+    total: number
+  }>(`/treasure/favorites/${userId}`, { params })
+}

@@ -1,4 +1,4 @@
-import { post, get } from '@/utils/request'
+import { post, get, put } from '@/utils/request'
 
 export interface LoginForm {
   username: string

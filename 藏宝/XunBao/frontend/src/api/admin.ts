@@ -135,3 +135,5 @@ export function getDashboard() {
     pendingReports: number;
   }>('/admin/dashboard');
 }
+
+export const getDashboardStats = getDashboard;

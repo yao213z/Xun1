@@ -85,3 +85,25 @@ export function getMyHunts(params?: {
 export function getUnlockedClues(huntId: number) {
   return get<ClueUnlock[]>(`/hunt/${huntId}/unlocked-clues`)
 }
+
+export const getHuntDetail = getHuntById;
+export const verifyClue = unlockClue;
+
+export function completeHunt(huntId: number) {
+  return post<{
+    success: boolean
+    rewardPoints: number
+    newBadges?: any[]
+  }>(`/hunt/${huntId}/complete`)
+}
+
+export function getUserHunts(userId: number, params?: { huntStatus?: number; pageNum?: number; pageSize?: number }) {
+  return get<{
+    list: TreasureHunt[]
+    total: number
+  }>(`/hunt/user/${userId}`, { params })
+}
+
+export function abandonHunt(huntId: number) {
+  return put(`/hunt/${huntId}/give-up`)
+}

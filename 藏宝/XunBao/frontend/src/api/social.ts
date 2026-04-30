@@ -146,3 +146,17 @@ export function getPostsByUserId(userId: number, pageNum = 1, pageSize = 10) {
     params: { pageNum, pageSize }
   });
 }
+
+export const createLog = createPost;
+export const getLogDetail = getPostDetail;
+export const getLogs = getPostList;
+export const reportLog = createReport;
+
+export function searchTreasures(keyword: string) {
+  return get<{
+    list: TreasureSimpleVO[];
+    total: number;
+  }>('/treasure/search', {
+    params: { keyword }
+  });
+}
