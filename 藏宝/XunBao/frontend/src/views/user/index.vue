@@ -165,7 +165,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import Tabbar from '@/components/Tabbar.vue'
+import Tabbar from '@/components/TabBar.vue'
 import { signIn as apiSignIn, getSignInInfo } from '@/api/user'
 
 const route = useRoute()

@@ -114,7 +114,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useLocationStore } from '@/stores/location'
-import Tabbar from '@/components/Tabbar.vue'
+import Tabbar from '@/components/TabBar.vue'
 import {
   loadMap,
   destroyMap,

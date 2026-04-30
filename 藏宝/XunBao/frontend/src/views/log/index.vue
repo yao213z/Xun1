@@ -110,6 +110,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getLogs, toggleLike, reportLog as apiReportLog } from '@/api/social'
 import { formatRelativeTime } from '@/utils'
+import Tabbar from '@/components/TabBar.vue'
 
 const router = useRouter()
 const userStore = useUserStore()

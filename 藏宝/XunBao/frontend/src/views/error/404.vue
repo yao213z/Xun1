@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import Tabbar from '@/components/Tabbar.vue'
+import Tabbar from '@/components/TabBar.vue'
 
 const router = useRouter()
 
