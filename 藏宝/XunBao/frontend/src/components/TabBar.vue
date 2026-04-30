@@ -1,14 +1,56 @@
 <template>
-  <div class="tab-bar">
+  <div class="tabbar">
     <div
-      class="tab-bar__item"
-      v-for="item in tabs"
-      :key="item.path"
-      :class="{ active: isActive(item.path) }"
-      @click="handleClick(item.path)"
+      class="tabbar-item"
+      :class="{ active: currentPath === '/home' }"
+      @click="$router.push('/home')"
     >
-      <span class="tab-bar__icon">{{ item.icon }}</span>
-      <span class="tab-bar__label">{{ item.label }}</span>
+      <el-icon size="24">
+        <component :is="currentPath === '/home' ? 'HomeFilled' : 'Home'" />
+      </el-icon>
+      <span class="tabbar-text">首页</span>
+    </div>
+
+    <div
+      class="tabbar-item"
+      :class="{ active: currentPath === '/map' }"
+      @click="$router.push('/map')"
+    >
+      <el-icon size="24">
+        <component :is="currentPath === '/map' ? 'LocationFilled' : 'Location'" />
+      </el-icon>
+      <span class="tabbar-text">地图</span>
+    </div>
+
+    <div
+      class="tabbar-item publish-btn"
+      @click="handlePublish"
+    >
+      <div class="publish-icon">
+        <el-icon size="28"><Plus /></el-icon>
+      </div>
+    </div>
+
+    <div
+      class="tabbar-item"
+      :class="{ active: currentPath === '/log' }"
+      @click="$router.push('/log')"
+    >
+      <el-icon size="24">
+        <component :is="currentPath === '/log' ? 'ChatDotSquare' : 'ChatDotRound'" />
+      </el-icon>
+      <span class="tabbar-text">社交</span>
+    </div>
+
+    <div
+      class="tabbar-item"
+      :class="{ active: currentPath.startsWith('/user') }"
+      @click="$router.push('/user')"
+    >
+      <el-icon size="24">
+        <component :is="currentPath.startsWith('/user') ? 'UserFilled' : 'User'" />
+      </el-icon>
+      <span class="tabbar-text">我的</span>
     </div>
   </div>
 </template>
@@ -16,90 +58,96 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-
-interface TabItem {
-  path: string
-  label: string
-  icon: string
-}
-
-const tabs: TabItem[] = [
-  { path: '/home', label: '首页', icon: '🏠' },
-  { path: '/map', label: '地图', icon: '🗺️' },
-  { path: '/treasure/create', label: '发布', icon: '➕' },
-  { path: '/log', label: '发现', icon: '📝' },
-  { path: '/user', label: '我的', icon: '👤' }
-]
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
-const isActive = (path: string) => {
-  const currentPath = route.path
-  if (path === '/user') {
-    return currentPath.startsWith('/user')
-  }
-  return currentPath === path || currentPath.startsWith(path + '/')
-}
+const currentPath = computed(() => route.path)
 
-const handleClick = (path: string) => {
-  if (!isActive(path)) {
-    router.push(path)
+const handlePublish = () => {
+  if (!userStore.isLoggedIn) {
+    router.push('/login')
+    return
   }
+  router.push('/treasure/create')
 }
 </script>
 
-<style scoped lang="scss">
-.tab-bar {
+<style lang="scss" scoped>
+.tabbar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 55px;
+  height: 60px;
+  padding-bottom: env(safe-area-inset-bottom);
   background: #fff;
   display: flex;
   align-items: center;
   justify-content: space-around;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
-  z-index: 100;
-  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+  z-index: 1000;
 
-  &__item {
+  .tabbar-item {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 1;
-    height: 100%;
     cursor: pointer;
-    transition: transform 0.2s;
+    transition: all 0.3s;
+    height: 100%;
 
-    &:active {
-      transform: scale(0.95);
+    .tabbar-text {
+      font-size: 12px;
+      color: #909399;
+      margin-top: 2px;
+      transition: color 0.3s;
+    }
+
+    .el-icon {
+      color: #909399;
+      transition: color 0.3s;
     }
 
     &.active {
-      .tab-bar__icon {
-        transform: scale(1.1);
-      }
-
-      .tab-bar__label {
+      .tabbar-text,
+      .el-icon {
         color: #409eff;
-        font-weight: 500;
       }
     }
   }
 
-  &__icon {
-    font-size: 22px;
-    margin-bottom: 2px;
-    transition: transform 0.2s;
-  }
+  .publish-btn {
+    position: relative;
 
-  &__label {
-    font-size: 11px;
-    color: #999;
-    transition: color 0.2s;
+    .publish-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
+      transform: translateY(-12px);
+      cursor: pointer;
+      transition: transform 0.2s;
+
+      .el-icon {
+        color: #fff;
+      }
+
+      &:hover {
+        transform: translateY(-12px) scale(1.05);
+      }
+
+      &:active {
+        transform: translateY(-12px) scale(0.95);
+      }
+    }
   }
 }
 </style>

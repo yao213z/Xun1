@@ -1,5 +1,9 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import NProgress from 'nprogress'
+import 'nprogress/nprogress.css'
+
+NProgress.configure({ showSpinner: false })
 
 const routes: RouteRecordRaw[] = [
   {
@@ -43,58 +47,79 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '发布藏宝', requiresAuth: true }
   },
   {
-    path: '/hunt/:id',
-    name: 'Hunt',
-    component: () => import('@/views/hunt/index.vue'),
+    path: '/treasure/hunt/:id',
+    name: 'TreasureHunt',
+    component: () => import('@/views/treasure/hunt.vue'),
     meta: { title: '寻宝进行中', requiresAuth: true }
   },
   {
     path: '/user',
-    name: 'UserCenter',
+    name: 'User',
     component: () => import('@/views/user/index.vue'),
-    meta: { title: '我的', requiresAuth: true }
+    meta: { title: '我的', requiresAuth: true },
+    redirect: '/user/profile',
+    children: [
+      {
+        path: 'profile',
+        name: 'UserProfile',
+        component: () => import('@/views/user/profile.vue'),
+        meta: { title: '个人信息' }
+      },
+      {
+        path: 'treasures',
+        name: 'UserTreasures',
+        component: () => import('@/views/user/treasures.vue'),
+        meta: { title: '我的藏宝' }
+      },
+      {
+        path: 'hunts',
+        name: 'UserHunts',
+        component: () => import('@/views/user/hunts.vue'),
+        meta: { title: '寻宝足迹' }
+      },
+      {
+        path: 'badges',
+        name: 'UserBadges',
+        component: () => import('@/views/user/badges.vue'),
+        meta: { title: '成就徽章' }
+      },
+      {
+        path: 'timeline',
+        name: 'UserTimeline',
+        component: () => import('@/views/user/timeline.vue'),
+        meta: { title: '动态时间轴' }
+      },
+      {
+        path: 'favorites',
+        name: 'UserFavorites',
+        component: () => import('@/views/user/favorites.vue'),
+        meta: { title: '我的收藏' }
+      }
+    ]
   },
   {
     path: '/user/:id',
     name: 'UserHome',
-    component: () => import('@/views/user/index.vue'),
+    component: () => import('@/views/user/home.vue'),
     meta: { title: '用户主页', requiresAuth: false }
-  },
-  {
-    path: '/social',
-    name: 'Social',
-    component: () => import('@/views/social/index.vue'),
-    meta: { title: '社交广场', requiresAuth: false }
-  },
-  {
-    path: '/social/create',
-    name: 'SocialCreate',
-    component: () => import('@/views/social/create.vue'),
-    meta: { title: '发布帖子', requiresAuth: true }
-  },
-  {
-    path: '/social/:id',
-    name: 'SocialDetail',
-    component: () => import('@/views/social/detail.vue'),
-    meta: { title: '帖子详情', requiresAuth: false }
   },
   {
     path: '/log',
     name: 'LogList',
     component: () => import('@/views/log/index.vue'),
-    meta: { title: '日志分享', requiresAuth: false }
+    meta: { title: '社交广场', requiresAuth: false }
   },
   {
     path: '/log/create',
     name: 'LogCreate',
     component: () => import('@/views/log/create.vue'),
-    meta: { title: '发布日志', requiresAuth: true }
+    meta: { title: '发布动态', requiresAuth: true }
   },
   {
     path: '/log/:id',
     name: 'LogDetail',
     component: () => import('@/views/log/detail.vue'),
-    meta: { title: '日志详情', requiresAuth: false }
+    meta: { title: '动态详情', requiresAuth: false }
   },
   {
     path: '/admin',
@@ -161,22 +186,40 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
+  NProgress.start()
   document.title = `${to.meta.title || '藏宝寻宝'} - 互动平台`
-  
+
   const userStore = useUserStore()
   const token = localStorage.getItem('token')
-  
+
   if (to.meta.requiresAuth && !token) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
     return
   }
-  
-  if (to.meta.requiresAdmin && !userStore.isAdmin) {
-    next({ name: 'Home' })
-    return
+
+  if (to.meta.requiresAdmin) {
+    if (!userStore.isLoggedIn) {
+      await userStore.fetchUserInfo()
+    }
+    if (!userStore.isAdmin) {
+      next({ name: 'Home' })
+      return
+    }
   }
-  
+
+  if (token && !userStore.isLoggedIn) {
+    try {
+      await userStore.fetchUserInfo()
+    } catch (error) {
+      localStorage.removeItem('token')
+    }
+  }
+
   next()
+})
+
+router.afterEach(() => {
+  NProgress.done()
 })
 
 export default router

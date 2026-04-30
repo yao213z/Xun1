@@ -2,69 +2,56 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export const useAppStore = defineStore('app', () => {
-  const sidebarVisible = ref(false)
+  const sidebarVisible = ref(true)
+  const currentRoute = ref('/home')
+  const theme = ref<'light' | 'dark'>('light')
   const loading = ref(false)
-  const title = ref('藏宝寻宝')
+  const loadingText = ref('加载中...')
 
-  const isSidebarVisible = computed(() => sidebarVisible.value)
-  const isLoading = computed(() => loading.value)
+  const isDark = computed(() => theme.value === 'dark')
 
-  const toggleSidebar = () => {
+  function toggleSidebar() {
     sidebarVisible.value = !sidebarVisible.value
   }
 
-  const showSidebar = () => {
-    sidebarVisible.value = true
+  function setSidebar(visible: boolean) {
+    sidebarVisible.value = visible
   }
 
-  const hideSidebar = () => {
-    sidebarVisible.value = false
+  function setRoute(route: string) {
+    currentRoute.value = route
   }
 
-  const showLoading = () => {
+  function toggleTheme() {
+    theme.value = theme.value === 'light' ? 'dark' : 'light'
+  }
+
+  function setTheme(newTheme: 'light' | 'dark') {
+    theme.value = newTheme
+  }
+
+  function showLoading(text = '加载中...') {
     loading.value = true
+    loadingText.value = text
   }
 
-  const hideLoading = () => {
+  function hideLoading() {
     loading.value = false
-  }
-
-  const setTitle = (newTitle: string) => {
-    title.value = newTitle
-    document.title = `${newTitle} - 藏宝寻宝`
-  }
-
-  const getDistanceColor = (distance: number): string => {
-    if (distance < 100) return '#67c23a'
-    if (distance < 500) return '#e6a23c'
-    if (distance < 1000) return '#f56c6c'
-    return '#909399'
-  }
-
-  const getDifficultyColor = (difficulty: number): string => {
-    const colors: Record<number, string> = {
-      1: '#67c23a',
-      2: '#909399',
-      3: '#e6a23c',
-      4: '#f56c6c',
-      5: '#c23531'
-    }
-    return colors[difficulty] || '#909399'
   }
 
   return {
     sidebarVisible,
+    currentRoute,
+    theme,
     loading,
-    title,
-    isSidebarVisible,
-    isLoading,
+    loadingText,
+    isDark,
     toggleSidebar,
-    showSidebar,
-    hideSidebar,
+    setSidebar,
+    setRoute,
+    toggleTheme,
+    setTheme,
     showLoading,
-    hideLoading,
-    setTitle,
-    getDistanceColor,
-    getDifficultyColor
+    hideLoading
   }
 })

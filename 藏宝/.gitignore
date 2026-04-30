@@ -1,0 +1,12 @@
+.idea/
+*.iml
+target/
+mvnw
+mvnw.cmd
+.mvn/
+node_modules/
+dist/
+.env
+.npmrc
+.DS_Store
+*.log

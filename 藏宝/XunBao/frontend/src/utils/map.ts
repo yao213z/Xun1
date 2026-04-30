@@ -1,239 +1,281 @@
-import AMapLoader from '@amap/amap-jsapi-loader'
+import AMapLoader from '@amap/amap-jsapi-loader';
+import { ref } from 'vue';
 
-export interface MapConfig {
-  key: string
-  version: string
-  plugins: string[]
-}
+export const mapLoaded = ref(false);
+export let map: any = null;
+export let AMap: any = null;
 
-const DEFAULT_CONFIG: MapConfig = {
-  key: 'your-amap-key-here',
-  version: '2.0',
-  plugins: ['AMap.Scale', 'AMap.ToolBar', 'AMap.Geolocation', 'AMap.MarkerClusterer']
-}
+const GAODE_KEY = import.meta.env.VITE_APP_GAODE_MAP_KEY || 'your_gaode_map_key';
 
-let mapInstance: any = null
-let isLoaded = false
-
-export const loadMap = async (config?: Partial<MapConfig>): Promise<void> => {
-  if (isLoaded) return
-  
-  const finalConfig = { ...DEFAULT_CONFIG, ...config }
-  
-  try {
-    await AMapLoader.load(finalConfig)
-    isLoaded = true
-    console.log('高德地图加载成功')
-  } catch (error) {
-    console.error('高德地图加载失败:', error)
-    throw error
+export async function loadMap(containerId: string, options: {
+  center?: [number, number];
+  zoom?: number;
+  zoomEnable?: boolean;
+  dragEnable?: boolean;
+} = {}) {
+  if (!GAODE_KEY || GAODE_KEY === 'your_gaode_map_key') {
+    console.warn('请配置高德地图API Key');
+    return null;
   }
-}
 
-export const createMap = async (containerId: string, options?: any): Promise<any> => {
-  if (!isLoaded) {
-    await loadMap()
-  }
-  
-  const defaultOptions = {
-    zoom: 13,
-    center: [116.397428, 39.90923],
-    mapStyle: 'amap://styles/normal',
-    zoomEnable: true,
-    dragEnable: true
-  }
-  
-  mapInstance = new (window as any).AMap.Map(containerId, { ...defaultOptions, ...options })
-  
-  return mapInstance
-}
-
-export const getMapInstance = (): any => {
-  return mapInstance
-}
-
-export const destroyMap = (): void => {
-  if (mapInstance) {
-    mapInstance.destroy()
-    mapInstance = null
-  }
-}
-
-export const createMarker = (map: any, position: [number, number], options?: any): any => {
-  const AMap = (window as any).AMap
-  if (!AMap || !map) return null
-  
-  const marker = new AMap.Marker({
-    position,
-    ...options
-  })
-  
-  marker.setMap(map)
-  return marker
-}
-
-export const createCircle = (map: any, center: [number, number], radius: number, options?: any): any => {
-  const AMap = (window as any).AMap
-  if (!AMap || !map) return null
-  
-  const circle = new AMap.Circle({
-    center,
-    radius,
-    strokeColor: '#409eff',
-    strokeOpacity: 0.8,
-    strokeWeight: 2,
-    fillColor: '#409eff',
-    fillOpacity: 0.1,
-    ...options
-  })
-  
-  circle.setMap(map)
-  return circle
-}
-
-export const getCurrentLocation = (): Promise<{ longitude: number; latitude: number }> => {
-  return new Promise((resolve, reject) => {
-    const AMap = (window as any).AMap
-    if (!AMap) {
-      reject(new Error('地图未加载'))
-      return
+  if (!mapLoaded.value) {
+    try {
+      AMap = await AMapLoader.load({
+        key: GAODE_KEY,
+        version: '2.0',
+        plugins: [
+          'AMap.Scale',
+          'AMap.ToolBar',
+          'AMap.Geolocation',
+          'AMap.Geocoder',
+          'AMap.MarkerCluster',
+          'AMap.CircleMarker',
+          'AMap.Circle'
+        ]
+      });
+      mapLoaded.value = true;
+    } catch (error) {
+      console.error('加载高德地图失败:', error);
+      return null;
     }
-    
+  }
+
+  const container = document.getElementById(containerId);
+  if (!container) {
+    console.error(`找不到地图容器: ${containerId}`);
+    return null;
+  }
+
+  map = new AMap.Map(containerId, {
+    center: options.center || [116.397428, 39.90923],
+    zoom: options.zoom || 14,
+    zoomEnable: options.zoomEnable !== false,
+    dragEnable: options.dragEnable !== false,
+    mapStyle: 'amap://styles/normal',
+    viewMode: '2D'
+  });
+
+  map.addControl(new AMap.Scale());
+  map.addControl(new AMap.ToolBar({
+    position: 'RT'
+  }));
+
+  return map;
+}
+
+export function destroyMap() {
+  if (map) {
+    map.destroy();
+    map = null;
+  }
+}
+
+export function addMarker(position: [number, number], options: {
+  title?: string;
+  content?: string;
+  icon?: string;
+  onClick?: () => void;
+} = {}) {
+  if (!AMap || !map) return null;
+
+  const marker = new AMap.Marker({
+    position: position,
+    title: options.title,
+    content: options.content,
+    icon: options.icon
+  });
+
+  if (options.onClick) {
+    marker.on('click', options.onClick);
+  }
+
+  map.add(marker);
+  return marker;
+}
+
+export function addTreasureMarker(treasure: {
+  longitude: number;
+  latitude: number;
+  title: string;
+  id: number;
+  difficulty?: number;
+}, onClick?: (treasure: any) => void) {
+  if (!AMap || !map) return null;
+
+  const colorMap: Record<number, string> = {
+    1: '#67c23a',
+    2: '#95d475',
+    3: '#e6a23c',
+    4: '#f39c12',
+    5: '#f56c6c'
+  };
+
+  const color = colorMap[treasure.difficulty || 3] || '#409eff';
+
+  const content = `
+    <div style="
+      width: 24px;
+      height: 24px;
+      background: ${color};
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    ">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+      </svg>
+    </div>
+  `;
+
+  const marker = new AMap.Marker({
+    position: [treasure.longitude, treasure.latitude],
+    title: treasure.title,
+    content: content
+  });
+
+  if (onClick) {
+    marker.on('click', () => onClick(treasure));
+  }
+
+  map.add(marker);
+  return marker;
+}
+
+export function addGeofenceCircle(center: [number, number], radius: number) {
+  if (!AMap || !map) return null;
+
+  const circle = new AMap.Circle({
+    center: center,
+    radius: radius,
+    strokeColor: '#409eff',
+    strokeWeight: 2,
+    strokeOpacity: 0.8,
+    fillColor: '#409eff',
+    fillOpacity: 0.15,
+    strokeStyle: 'dashed'
+  });
+
+  map.add(circle);
+  return circle;
+}
+
+export function getCurrentPosition(): Promise<{
+  longitude: number;
+  latitude: number;
+  accuracy: number;
+  address?: string;
+}> {
+  return new Promise((resolve, reject) => {
+    if (!AMap) {
+      reject(new Error('地图未加载'));
+      return;
+    }
+
     const geolocation = new AMap.Geolocation({
       enableHighAccuracy: true,
       timeout: 10000,
-      buttonPosition: 'RB'
-    })
-    
+      buttonPosition: 'RB',
+      buttonOffset: new AMap.Pixel(10, 20),
+      zoomToAccuracy: true,
+      showMarker: true,
+      showCircle: true,
+      markerOptions: {
+        title: '我的位置'
+      },
+      circleOptions: {
+        strokeColor: '#409eff',
+        fillColor: '#409eff',
+        fillOpacity: 0.15,
+        strokeWeight: 2
+      }
+    });
+
     geolocation.getCurrentPosition((status: string, result: any) => {
       if (status === 'complete') {
         resolve({
           longitude: result.position.lng,
-          latitude: result.position.lat
-        })
+          latitude: result.position.lat,
+          accuracy: result.accuracy,
+          address: result.formattedAddress
+        });
       } else {
-        reject(new Error('定位失败: ' + result.message))
+        reject(result);
       }
-    })
-  })
+    });
+  });
 }
 
-export const getGeocode = (keyword: string): Promise<{
-  name: string
-  longitude: number
-  latitude: number
-  address: string
-  province: string
-  city: string
-  district: string
-}[]> => {
+export function getAddressFromLocation(longitude: number, latitude: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    const AMap = (window as any).AMap
     if (!AMap) {
-      reject(new Error('地图未加载'))
-      return
+      reject(new Error('地图未加载'));
+      return;
     }
-    
-    const geocoder = new AMap.Geocoder({
-      city: '全国'
-    })
-    
-    geocoder.getLocation(keyword, (status: string, result: any) => {
-      if (status === 'complete' && result.geocodes) {
-        const pois = result.geocodes.map((geo: any) => ({
-          name: geo.name || geo.formattedAddress,
-          longitude: geo.location.lng,
-          latitude: geo.location.lat,
-          address: geo.formattedAddress,
-          province: geo.province,
-          city: geo.city,
-          district: geo.district
-        }))
-        resolve(pois)
-      } else {
-        resolve([])
-      }
-    })
-  })
-}
 
-export const getAddress = (longitude: number, latitude: number): Promise<{
-  formattedAddress: string
-  province: string
-  city: string
-  district: string
-  township: string
-  street: string
-  streetNumber: string
-}> => {
-  return new Promise((resolve, reject) => {
-    const AMap = (window as any).AMap
-    if (!AMap) {
-      reject(new Error('地图未加载'))
-      return
-    }
-    
     const geocoder = new AMap.Geocoder({
-      city: '全国'
-    })
-    
-    const lnglat = new AMap.LngLat(longitude, latitude)
-    
-    geocoder.getAddress(lnglat, (status: string, result: any) => {
+      radius: 1000,
+      extensions: 'base'
+    });
+
+    geocoder.getAddress([longitude, latitude], (status: string, result: any) => {
       if (status === 'complete' && result.regeocode) {
-        const address = result.regeocode
-        const component = address.addressComponent
-        resolve({
-          formattedAddress: address.formattedAddress,
-          province: component.province,
-          city: component.city,
-          district: component.district,
-          township: component.township,
-          street: component.street,
-          streetNumber: component.streetNumber
-        })
+        resolve(result.regeocode.formattedAddress);
       } else {
-        reject(new Error('获取地址失败'))
+        reject(result);
       }
-    })
-  })
+    });
+  });
 }
 
-export const calculateDistance = (
-  lng1: number,
-  lat1: number,
-  lng2: number,
-  lat2: number
-): number => {
-  const AMap = (window as any).AMap
-  if (AMap && AMap.GeometryUtil) {
-    const p1 = new AMap.LngLat(lng1, lat1)
-    const p2 = new AMap.LngLat(lng2, lat2)
-    return AMap.GeometryUtil.distance(p1, p2)
+export function getLocationFromAddress(address: string): Promise<{
+  longitude: number;
+  latitude: number;
+}> {
+  return new Promise((resolve, reject) => {
+    if (!AMap) {
+      reject(new Error('地图未加载'));
+      return;
+    }
+
+    const geocoder = new AMap.Geocoder({
+      city: '全国'
+    });
+
+    geocoder.getLocation(address, (status: string, result: any) => {
+      if (status === 'complete' && result.geocodes.length > 0) {
+        const location = result.geocodes[0].location;
+        resolve({
+          longitude: location.lng,
+          latitude: location.lat
+        });
+      } else {
+        reject(result);
+      }
+    });
+  });
+}
+
+export function calculateDistance(
+  lon1: number, lat1: number,
+  lon2: number, lat2: number
+): number {
+  const EARTH_RADIUS = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return EARTH_RADIUS * c;
+}
+
+export function formatDistance(meters: number): string {
+  if (meters < 1000) {
+    return `${Math.round(meters)}米`;
+  } else {
+    return `${(meters / 1000).toFixed(2)}公里`;
   }
-  
-  const rad = (d: number) => (d * Math.PI) / 180.0
-  const R = 6371000
-  
-  const dLat = rad(lat2 - lat1)
-  const dLng = rad(lng2 - lng1)
-  
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
-  
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-  
-  return R * c
-}
-
-export const isInGeofence = (
-  userLng: number,
-  userLat: number,
-  targetLng: number,
-  targetLat: number,
-  radius: number
-): boolean => {
-  const distance = calculateDistance(userLng, userLat, targetLng, targetLat)
-  return distance <= radius
 }

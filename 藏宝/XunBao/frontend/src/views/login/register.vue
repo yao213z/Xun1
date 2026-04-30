@@ -1,370 +1,350 @@
 <template>
-  <div class="register-page">
-    <div class="register-page__header">
-      <div class="register-page__back" @click="$router.back()">
-        <span>←</span>
+  <div class="register-container">
+    <div class="register-header">
+      <router-link to="/login" class="back-btn">
+        <el-icon><ArrowLeft /></el-icon>
+        返回登录
+      </router-link>
+      <div class="logo">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="#409eff">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
       </div>
-      <h1 class="register-page__title">注册账号</h1>
-      <div class="register-page__placeholder"></div>
+      <h1 class="title">注册账号</h1>
+      <p class="subtitle">加入寻宝之旅，发现更多精彩</p>
     </div>
 
-    <div class="register-page__content">
-      <div class="register-page__logo">
-        <span class="register-page__icon">📍</span>
-        <p class="register-page__subtitle">加入藏宝寻宝，发现身边的惊喜</p>
-      </div>
-
-      <div class="register-page__form">
-        <div class="form-item">
-          <span class="form-item__label">用户名</span>
-          <input
-            v-model="form.username"
-            type="text"
-            placeholder="3-20位字母、数字、下划线或中文"
-            class="form-item__input"
+    <div class="register-form">
+      <el-form
+        ref="registerFormRef"
+        :model="registerForm"
+        :rules="registerRules"
+        label-position="top"
+      >
+        <el-form-item label="用户名" prop="username">
+          <el-input
+            v-model="registerForm.username"
+            placeholder="请输入用户名（3-20个字符）"
+            prefix-icon="User"
+            size="large"
           />
-        </div>
+          <div class="form-tip">支持字母、数字、下划线和中文</div>
+        </el-form-item>
 
-        <div class="form-item">
-          <span class="form-item__label">邮箱</span>
-          <input
-            v-model="form.email"
-            type="email"
-            placeholder="请输入邮箱地址"
-            class="form-item__input"
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="registerForm.email" placeholder="请输入邮箱" prefix-icon="Message" size="large">
+            <template #append>
+              <el-button
+                :disabled="countdown > 0"
+                @click="sendVerifyCode"
+              >
+                {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
+              </el-button>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <el-form-item label="验证码" prop="verifyCode">
+          <el-input
+            v-model="registerForm.verifyCode"
+            placeholder="请输入邮箱验证码"
+            prefix-icon="Key"
+            size="large"
+            maxlength="6"
           />
-        </div>
+        </el-form-item>
 
-        <div class="form-item">
-          <span class="form-item__label">验证码</span>
-          <input
-            v-model="form.verifyCode"
-            type="text"
-            placeholder="请输入验证码"
-            class="form-item__input"
+        <el-form-item label="手机号（选填）" prop="phone">
+          <el-input
+            v-model="registerForm.phone"
+            placeholder="请输入手机号"
+            prefix-icon="Phone"
+            size="large"
+            maxlength="11"
           />
-          <button
-            class="form-item__code-btn"
-            :disabled="sendingCode || countdown > 0"
-            @click="handleSendCode"
-          >
-            {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
-          </button>
-        </div>
+        </el-form-item>
 
-        <div class="form-item">
-          <span class="form-item__label">密码</span>
-          <input
-            v-model="form.password"
-            :type="showPassword ? 'text' : 'password'"
-            placeholder="6-20位字符"
-            class="form-item__input"
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="registerForm.password"
+            type="password"
+            placeholder="请输入密码（6-20个字符）"
+            prefix-icon="Lock"
+            size="large"
+            show-password
           />
-          <div class="form-item__toggle" @click="showPassword = !showPassword">
-            {{ showPassword ? '🙈' : '👁️' }}
-          </div>
-        </div>
+          <div class="form-tip">密码长度6-20位</div>
+        </el-form-item>
 
-        <div class="form-item">
-          <span class="form-item__label">确认密码</span>
-          <input
-            v-model="form.confirmPassword"
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input
+            v-model="registerForm.confirmPassword"
             type="password"
             placeholder="请再次输入密码"
-            class="form-item__input"
+            prefix-icon="Lock"
+            size="large"
+            show-password
           />
-        </div>
+        </el-form-item>
 
-        <div class="register-page__agreement">
-          <van-checkbox v-model="agreed" shape="square">
+        <el-form-item>
+          <el-checkbox v-model="agreeTerms">
             我已阅读并同意
-            <span class="text-primary">《用户协议》</span>
+            <span class="terms-link">《用户协议》</span>
             和
-            <span class="text-primary">《隐私政策》</span>
-          </van-checkbox>
-        </div>
+            <span class="terms-link">《隐私政策》</span>
+          </el-checkbox>
+        </el-form-item>
 
-        <button
-          class="register-page__btn"
-          :disabled="loading || !agreed"
-          @click="handleRegister"
-        >
-          {{ loading ? '注册中...' : '立即注册' }}
-        </button>
-      </div>
+        <el-form-item>
+          <el-button
+            type="primary"
+            size="large"
+            :loading="loading"
+            :disabled="!agreeTerms"
+            class="register-btn"
+            @click="handleRegister"
+          >
+            注册
+          </el-button>
+        </el-form-item>
+      </el-form>
 
-      <div class="register-page__login">
+      <div class="login-link">
         已有账号？
-        <router-link to="/login" class="register-page__link">
-          立即登录
-        </router-link>
+        <router-link to="/login" class="link">立即登录</router-link>
       </div>
+    </div>
+
+    <div class="register-footer">
+      <p>注册即送100积分</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onUnmounted } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { register, sendVerifyCode, RegisterDTO } from '@/api/auth'
+import { ElMessage, FormInstance, FormRules } from 'element-plus'
+import { ArrowLeft } from '@element-plus/icons-vue'
+import { register, sendVerifyCode as apiSendVerifyCode } from '@/api/auth'
 
 const router = useRouter()
 
+const registerFormRef = ref<FormInstance>()
 const loading = ref(false)
-const sendingCode = ref(false)
+const agreeTerms = ref(false)
 const countdown = ref(0)
-const showPassword = ref(false)
-const agreed = ref(false)
-let countdownTimer: number | null = null
 
-const form = reactive<RegisterDTO>({
+const registerForm = reactive({
   username: '',
   email: '',
   verifyCode: '',
+  phone: '',
   password: '',
-  confirmPassword: '',
-  phone: ''
+  confirmPassword: ''
 })
 
-const handleSendCode = async () => {
-  if (!form.email.trim()) {
-    ElMessage.warning('请输入邮箱')
-    return
-  }
-
-  sendingCode.value = true
-  try {
-    await sendVerifyCode(form.email)
-    ElMessage.success('验证码已发送')
-    startCountdown()
-  } catch (error) {
-    console.error('发送验证码失败:', error)
-  } finally {
-    sendingCode.value = false
+const validateConfirmPassword = (rule: any, value: string, callback: any) => {
+  if (value !== registerForm.password) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
   }
 }
 
-const startCountdown = () => {
-  countdown.value = 60
-  countdownTimer = window.setInterval(() => {
-    countdown.value--
-    if (countdown.value <= 0) {
-      if (countdownTimer) {
-        clearInterval(countdownTimer)
-        countdownTimer = null
+const registerRules: FormRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '用户名长度必须在3-20之间', trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_\u4e00-\u9fa5]+$/, message: '用户名只能包含字母、数字、下划线和中文', trigger: 'blur' }
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ],
+  verifyCode: [
+    { required: true, message: '请输入验证码', trigger: 'blur' }
+  ],
+  phone: [
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度必须在6-20之间', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, trigger: 'blur' }
+  ]
+}
+
+const sendVerifyCode = async () => {
+  if (!registerForm.email) {
+    ElMessage.warning('请先输入邮箱')
+    return
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(registerForm.email)) {
+    ElMessage.warning('请输入正确的邮箱格式')
+    return
+  }
+
+  try {
+    await apiSendVerifyCode(registerForm.email)
+    ElMessage.success('验证码已发送')
+    
+    countdown.value = 60
+    const timer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        clearInterval(timer)
       }
-    }
-  }, 1000)
+    }, 1000)
+  } catch (error: any) {
+    ElMessage.error(error.message || '发送失败')
+  }
 }
 
 const handleRegister = async () => {
-  if (!form.username.trim()) {
-    ElMessage.warning('请输入用户名')
-    return
-  }
-  if (form.username.length < 3 || form.username.length > 20) {
-    ElMessage.warning('用户名长度必须在3-20位之间')
-    return
-  }
-  if (!form.email.trim()) {
-    ElMessage.warning('请输入邮箱')
-    return
-  }
-  if (!form.verifyCode.trim()) {
-    ElMessage.warning('请输入验证码')
-    return
-  }
-  if (!form.password.trim()) {
-    ElMessage.warning('请输入密码')
-    return
-  }
-  if (form.password.length < 6 || form.password.length > 20) {
-    ElMessage.warning('密码长度必须在6-20位之间')
-    return
-  }
-  if (form.password !== form.confirmPassword) {
-    ElMessage.warning('两次密码输入不一致')
-    return
-  }
-  if (!agreed.value) {
-    ElMessage.warning('请先阅读并同意用户协议')
+  if (!registerFormRef.value) return
+
+  if (!agreeTerms.value) {
+    ElMessage.warning('请先同意用户协议和隐私政策')
     return
   }
 
-  loading.value = true
-  try {
-    await register(form)
-    ElMessage.success('注册成功，请登录')
-    router.push('/login')
-  } catch (error) {
-    console.error('注册失败:', error)
-  } finally {
-    loading.value = false
-  }
+  await registerFormRef.value.validate(async (valid) => {
+    if (valid) {
+      loading.value = true
+      try {
+        await register({
+          username: registerForm.username,
+          password: registerForm.password,
+          confirmPassword: registerForm.confirmPassword,
+          email: registerForm.email,
+          phone: registerForm.phone || undefined,
+          verifyCode: registerForm.verifyCode
+        })
+
+        ElMessage.success('注册成功，请登录')
+        router.push('/login')
+      } catch (error: any) {
+        ElMessage.error(error.message || '注册失败')
+      } finally {
+        loading.value = false
+      }
+    }
+  })
 }
-
-onUnmounted(() => {
-  if (countdownTimer) {
-    clearInterval(countdownTimer)
-  }
-})
 </script>
 
-<style scoped lang="scss">
-.register-page {
+<style lang="scss" scoped>
+.register-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+}
 
-  &__header {
+.register-header {
+  text-align: center;
+  margin-bottom: 32px;
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+
+  .back-btn {
+    position: absolute;
+    left: 0;
+    top: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    height: 46px;
-    padding: 0 16px;
-    position: sticky;
-    top: 0;
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.3s;
+
+    &:hover {
+      color: #fff;
+    }
   }
 
-  &__back {
-    font-size: 24px;
-    color: #fff;
-    cursor: pointer;
-    width: 40px;
+  .logo {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
   }
 
-  &__title {
-    font-size: 17px;
-    font-weight: 500;
+  .title {
+    font-size: 28px;
+    font-weight: bold;
     color: #fff;
+    margin: 0 0 8px 0;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.8);
     margin: 0;
   }
+}
 
-  &__placeholder {
-    width: 40px;
+.register-form {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+
+  :deep(.el-form-item__label) {
+    font-weight: 500;
+    color: #333;
   }
 
-  &__content {
-    flex: 1;
-    background: #fff;
-    border-radius: 24px 24px 0 0;
-    padding: 32px 24px;
-    overflow-y: auto;
+  .form-tip {
+    font-size: 12px;
+    color: #909399;
+    margin-top: 4px;
   }
 
-  &__logo {
-    text-align: center;
-    margin-bottom: 32px;
-
-    .register-page__icon {
-      font-size: 48px;
-    }
-
-    .register-page__subtitle {
-      font-size: 13px;
-      color: #999;
-      margin: 8px 0 0 0;
-    }
-  }
-
-  &__form {
-    margin-bottom: 24px;
-  }
-
-  &__agreement {
-    margin: 20px 0;
-    font-size: 13px;
-    color: #666;
-  }
-
-  &__btn {
+  .register-btn {
     width: 100%;
     height: 48px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #fff;
-    border: none;
-    border-radius: 24px;
     font-size: 16px;
     font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    &:active:not(:disabled) {
-      transform: scale(0.98);
-    }
   }
 
-  &__login {
-    text-align: center;
-    font-size: 14px;
-    color: #666;
-  }
-
-  &__link {
+  .terms-link {
     color: #409eff;
-    text-decoration: none;
-  }
-}
-
-.form-item {
-  display: flex;
-  align-items: center;
-  height: 52px;
-  border-bottom: 1px solid #f0f0f0;
-  position: relative;
-
-  &__label {
-    width: 72px;
-    font-size: 15px;
-    color: #333;
-    flex-shrink: 0;
-  }
-
-  &__input {
-    flex: 1;
-    height: 100%;
-    border: none;
-    outline: none;
-    font-size: 15px;
-    color: #333;
-
-    &::placeholder {
-      color: #bbb;
-    }
-  }
-
-  &__toggle {
-    font-size: 18px;
     cursor: pointer;
-    padding: 8px;
-    user-select: none;
   }
 
-  &__code-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #fff;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 16px;
-    font-size: 13px;
-    cursor: pointer;
-    white-space: nowrap;
+  .login-link {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 14px;
+    color: #606266;
 
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .link {
+      color: #409eff;
+      text-decoration: none;
     }
   }
 }
 
-.text-primary {
-  color: #409eff;
+.register-footer {
+  margin-top: 32px;
+
+  p {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 14px;
+    margin: 0;
+  }
 }
 </style>
